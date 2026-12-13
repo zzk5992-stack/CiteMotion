@@ -1,5 +1,7 @@
 # What a local 9B model got wrong
 
+[See the separate PDF figure evaluation and the ViT budget comparison](figures.md)
+
 Can a small local model produce a paper short that is ready to publish? **Plan for an edit.** In one six-paper check, five drafts could be parsed and four returned a parseable review too. A plausible sentence still dropped important conditions. There is no paired cloud run, human rating panel, accuracy estimate or study of learning outcomes here.
 
 **中文摘要**　选取六篇此前未用于本轮提示词调整的论文，固定材料筛选方式，要求本地 9B 模型生成中文四镜短片并自行复核。五篇可解析，四篇同时得到有效格式的复核。初稿成功请求的耗时中位数为 8.483 秒。原规则漏掉了一处相对提升和 top-1 限定。下面单列修改后回放结果。样本量小、模型同源、没有云端对照，不能据此宣称正确率或评判云端优劣。

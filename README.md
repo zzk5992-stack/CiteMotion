@@ -14,9 +14,17 @@ CiteMotion is a local-first video studio, player and CLI. It turns a PDF or sele
 
 1. [Open the free demo](https://zzk5992-stack.github.io/CiteMotion/?lang=en). Choose a path and press **Reveal**. Swipe up or use ↓ to change papers.
 2. [Change the stride](https://zzk5992-stack.github.io/CiteMotion/?story=patch&lang=en). With 336 points, a window of 16 and stride 8, flip padding to see why a count can change from 41 to 42.
-3. Press **Remix** to edit a scene, or open [Studio](https://zzk5992-stack.github.io/CiteMotion/?lang=en&view=studio) → **Try sample PDF**. Select a figure, check the narration and export an **Interactive file**. Send the file to a reading group. They can open it in a browser with no installation.
+3. [Pick three figures from a sample PDF](https://zzk5992-stack.github.io/CiteMotion/?lang=en&view=studio&sample=figures). Click **Build draft** and try **Zoom or highlight**. Export an **Interactive file** that your reading group can open offline.
 
 The public demo uses no API key. It reads documents in your browser and can copy a prompt for any chat app. The six bilingual films are edited examples with original diagrams and synthetic voices. The sample PDF contains invented teaching data. Actual automatic drafts vary.
+
+## Start from the graph
+
+[![Pick figures in order, highlight a result and inspect the original chart in playback](docs/assets/figures-en.webp)](https://zzk5992-stack.github.io/CiteMotion/?lang=en&view=studio&sample=figures)
+
+Open your PDF and choose **Find figures & tables**. Check the suggested crops and pick up to four in story order. Move in on a detail or mark it while keeping the axes visible. During playback readers can move their own magnifier, even in the downloaded HTML.
+
+The writer can work from the selected captions. The chart pixels stay on the device. If a caption only says “Main results”, add the relevant excerpt or write the explanation yourself. [What the detector missed on real papers](docs/evaluation/figures.md).
 
 ## Run Studio on your computer
 
@@ -52,7 +60,7 @@ npm run cli -- check examples/en/social.json
 npm run cli -- render examples/en/social.json --out out/social.mp4 --short 1080 --srt out/social.srt
 ```
 
-For your own paper, start with `npm run cli -- inspect paper.pdf --out out/paper.json`. Preview exactly what a model would see with `npm run cli -- draft out/paper.json --prompt`. [See the full workflow](docs/guide.md#command-line).
+To start from a graph, try `npm run cli -- inspect paper.pdf --figures --out out/paper.json --sheet out/figures.png`. Keep the contact sheet private if the figures are sensitive. Preview exactly what a model would see with `npm run cli -- draft out/paper.json --prompt`. [See the full workflow](docs/guide.md#command-line).
 
 ## How much can you trust the model?
 

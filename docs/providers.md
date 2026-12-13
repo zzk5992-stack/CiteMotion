@@ -10,6 +10,12 @@
 - **配音**在「导出」导入音频、用本机 Kokoro，或填独立的语音接口信息。语音 API 只接收旁白和语音设置，一镜一次请求，取消前已发出的请求仍可能收费。
 - **未发表材料**优先使用本机 MLX 或确认不会转发请求的本地端点。选段中可能含姓名、机构或保密数据，需逐项核对。关闭标签前保存项目。不要把密钥写进论文、旁白、项目、命令行参数或 Issue。
 
+### Figures and captions · 图注与原图
+
+An illustrated writing request contains the paper title, selected excerpts and fixed slot instructions. For a PDF illustration the model gets caption text. Image pixels, crop coordinates and camera moves are withheld from both models. The reader sees the selected region and can zoom locally. A short caption may lack the data needed for an explanation. Check the paper before you add a number.
+
+从原图起稿时，写作接口能读到标题和所选的图注等文字。模型看不到曲线、表格像素或特写位置。图注信息不足时请核对正文，勿让模型猜测数值。
+
 ## Pick a connection
 
 Start the local site with `npm ci` followed by `npm run studio`. In **Studio**, choose a writer. In **Check**, choose a reviewer, reuse the writer or paste a reply. A test sends a short synthetic request for a JSON response, which may still incur cost. A successful test says nothing about the reliability of long outputs.

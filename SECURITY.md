@@ -10,6 +10,7 @@ CiteMotion is designed for one trusted person on a personal computer. Treat it a
 | --- | --- |
 | Open the public site | GitHub Pages serves the app, example audio and fonts. The app includes no telemetry. Hosting providers can log ordinary web traffic. |
 | Import a file or crop a figure | The browser parses the PDF. The CLI operates on local files. Opening an arXiv identifier explicitly asks arxiv.org for the PDF. Following a citation visits an external website. |
+| Find figures & tables | Caption discovery and rasterization run locally. The optional CLI contact sheet includes the suggested images. The interactive viewer retains only the selected pixels. Figure crops may contain sensitive labels or adjacent text. Inspect every edge. |
 | Copy a prompt | The system clipboard receives the prompt. Pasting into another app gives that app the text. Clipboard history may retain a copy. |
 | Author and review | The local gateway forwards the displayed instructions and source text to your chosen service only on submission. The MLX helper operates on local files. A reviewer receives scene content and cited text. Selected PDF image pixels are withheld. |
 | Speak | Local synthesis uses the installed Python model. External synthesis sends each spoken line separately with the voice and model parameters. |

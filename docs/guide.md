@@ -5,9 +5,9 @@
 ## 中文快速上手
 
 1. 打开[公开工作台](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&view=studio)，点「示例 PDF」。这是为演示制作的合成数据。换自己的材料时，拖入有文本层的 PDF、TXT、MD，或粘贴原文，每行一段。需要直接获取 arXiv 或调用 API 时，在电脑上按 [README](../README.zh-CN.md) 启动本机版。
-2. 先选「讲解角度」和语言，再点「选择与排序」。最多挑四段，建议先给问题，再给具体操作、结果和适用条件。导入时显示的初稿是原文摘读。保留原文模式不会自动翻译。
+2. 图表优先时，点「从原图和表格起稿」或[直接试示例图表](https://zzk5992-stack.github.io/CiteMotion/?view=studio&lang=zh&sample=figures)，按顺序选 1 到 4 张，核对图注与选区，点「生成图注分镜」。也可以从文字起稿。先选「讲解角度」和语言，再点「选择与排序」。最多挑四段，建议先给问题，再给具体操作、结果和适用条件。导入时显示的初稿是原文摘读。保留原文模式不会自动翻译。
 3. 无密钥也能做讲解。选「复制提示词 · 粘贴 JSON」，确认可以对外分享这些段落，再把提示词交给常用的聊天模型，将回复贴回。直连接口可按[配置说明](providers.md)选择。要比较两个模型，请保持选段与顺序一致，分别生成，再点「对比」。
-4. 点镜头卡片，修改标题、讲解、画面与时长。在「片名与镜头顺序」中调整顺序、复制或移除镜头。有原始 PDF 时，可在引用页框选一张图表。不要裁掉单位、图例或限定条件。核对后再生成配音，修改旁白或时长会停用旧音轨。
+4. 点镜头卡片，修改标题、讲解、画面与时长。在「片名与镜头顺序」中调整顺序、复制或移除镜头。有原始 PDF 时，可在引用页框选一张图表。点「特写或标注」选择推近细节，或只在全图框出重点。不要裁掉单位、图例或限定条件。观众也能在「互动」中临时放大图片。核对后再生成配音，修改旁白或时长会停用旧音轨。
 5. 在「核对」逐镜检查，重点看单位、数据集、对照方法、相对变化与适用边界。红色问题需要先修复。模型复核可能遗漏错误或误报，发表前需要核对原文。
 6. 进入「导出」。想接着刷就选「加入我的片库」，想在组会互动就下载 HTML，想发到视频平台就导出视频并核对配音、字幕与授权。页首「保存项目」会保留所有候选材料。导出区的 JSON 默认只保存用到的证据。JSON 不含原始 PDF 和音频，请分开备份。
 7. 刷新页面会清空未保存的修改、对比记录和临时片库。本机版可手动勾选在当前浏览器长期保留，删除入口在「片库 → 我的短片」。切换浏览器、端口或设备不会迁移数据。
@@ -21,13 +21,23 @@ Start from [the collection](https://zzk5992-stack.github.io/CiteMotion/?view=lib
 ## From a source to a watchable film
 
 1. Open **Studio → Try sample PDF** or drag in a paper. PDF import accepts files up to 40 MiB and samples text on the first 36 pages. The parser keeps up to 24 candidate excerpts. Text and JSON imports in the browser are limited to 1 MiB. Pasted text is limited to 160,000 characters. Use a new line for each short excerpt. There is no OCR. For scans, formulas, broken columns or tables, transcribe the relevant evidence carefully and label the source.
-2. Set the **Focus** and **Language**, then **Select & order** up to four excerpts. Changing focus resets the manual selection. Use an explicit study condition or limitation for the closing scene when available. Check what was extracted before generating.
+2. Set the **Focus** and **Language**, then **Select & order** up to four excerpts. Changing focus resets a text-only selection. Pinned figures keep their order. Use an explicit study condition or limitation for the closing scene when available. Check what was extracted before generating.
 3. Pick **Source excerpts** for an initial reading strip. It clips long text and retains the original language. Pick **Copy prompt** to work in another chat app, or choose a [provider](providers.md) in local Studio. The model writes a film title, on-screen headings and narration in the requested language. Each response slot maps to one fixed source. The program selects a diagram using the excerpt. If none fits, keep the passage or frame a figure.
 4. Generate again with the same language and excerpts to compare drafts side by side. **Compare** keeps up to six prior drafts in this tab. It is a convenience for script comparison. Save your audio, PDF and JSON separately before switching projects.
 5. Select a scene to edit its heading, narration, duration, palette and illustration. Expand **Film title & scene order** to move, duplicate or remove a shot. A project can have 1–8 shots of 1.5–35 seconds each. A selected chart uses data already present in that excerpt. You can change the excerpt instead of making a chart from unrelated numbers.
 6. To use an actual diagram, choose **Frame a figure**. Drag a rectangle over the referenced page. Include axes, units and legend. Only the chosen area appears in playback. Story JSON stores the SHA-256 of the document and crop coordinates. Reopening the JSON requires the same PDF version to restore the crop. A saved library film has its cropped pixels, so it can play without the PDF. Attach the original to change the crop.
 7. Check each result with the paper open. Blocking findings stop video, poster, library and HTML export. A project or SRT can still be saved for repair. Other findings are reminders. In **Check** ask a separate reviewer about a single scene or the whole draft. It can make mistakes. Nothing it writes changes your film unless you edit it.
 8. Add speech last. The player disconnects old sound if narration, timing or story language changes. Imported audio is aligned by scaling all scene lengths proportionally. Check every cut. [Local and API speech options](providers.md) instead time scenes individually.
+
+## Work with original figures
+
+[Open the two-page teaching example](https://zzk5992-stack.github.io/CiteMotion/?view=studio&lang=en&sample=figures) or load a text-based PDF and choose **Find figures & tables**. No request goes to an AI service during the scan. The gallery proposes up to 24 numbered diagrams and tables before the references section. Check the full caption in the original, then pick up to four cards in the order they should appear. Deselect and pick again to reorder.
+
+**Build draft** produces a caption reading immediately. Edit the narration yourself or request a new draft from the chosen writer. The title and selected text are available to that model. The figures and their coordinates are withheld. A caption that omits the result cannot justify a spoken claim about it. Choose additional prose for another scene or write and check that sentence manually. [Scope and observed failures](evaluation/figures.md).
+
+In Edit, use **Frame a figure** to correct an automatic crop. **Zoom or highlight** lets you choose a detail with a tap, drag or arrow keys. A close-up moves back out before the cut. Highlight mode keeps the chart in view and marks one region as an editorial overlay. Reframing changes the coordinate system and clears its camera effect. Rewriting keeps an existing move where the source and crop still match uniquely. The file stores normalized coordinates inside the crop and a scale from 1× to 4×.
+
+During playback use **Try it** to zoom and pan within the saved image. Reset or resume to return to the film. The offline HTML keeps this control. A video records the authored movement only.
 
 ## Which file should I send?
 
@@ -53,6 +63,16 @@ npm run cli -- render examples/en/patch.json --short 720 --landscape --srt out/p
 ```
 
 Use FFmpeg with libx264 and AAC for terminal MP4 rendering. Set `FFMPEG` to an executable path if it is absent from PATH. On a headless machine install suitable system fonts for the manuscript language. Set `CITEMOTION_CJK_FONT` to a readable CJK font file for native Chinese output. A 1080 render has a short edge of 1080 pixels. Valid frame rates are 24, 30 and 60. Video with selected paper regions also needs `--pdf ORIGINAL.pdf`.
+
+For a reproducible start from a diagram, try the original synthetic PDF. The optional PNG sheet contains source pixels. Keep it local for private papers. Candidate IDs appear above each image. The output of `inspect --figures` contains only caption candidates, while ordinary `inspect` gives you text excerpts.
+
+```sh
+npm run cli -- sample --out out/toy.pdf
+npm run cli -- inspect out/toy.pdf --figures --out out/figures.json --sheet out/figures.png
+npm run cli -- draft out/figures.json --picks 1,2,3 --out out/figures.story.json
+npm run cli -- check out/figures.story.json
+npm run cli -- render out/figures.story.json --pdf out/toy.pdf --short 540 --out out/figures.mp4
+```
 
 For your own paper use `inspect` first. Replace the example selection with actual IDs from the resulting evidence bank. Both PDF paths and modern identifiers such as `arxiv:2211.14730v2` are accepted. An arXiv ID fetches a PDF from arxiv.org. A failed web fetch can be replaced by a PDF you already have.
 

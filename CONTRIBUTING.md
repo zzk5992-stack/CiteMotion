@@ -29,6 +29,7 @@ The workflow builds a static Pages artifact from `dist/` on the main repository'
 | Concern | Files |
 | --- | --- |
 | Text and page extraction | [extract.ts](src/core/extract.ts) and [figures.ts](src/core/figures.ts) |
+| Figure suggestions and focus | [detector](src/core/gallery.ts), [gallery](src/web/gallery.ts), [camera](src/renderer/figure.ts), [region tests](tests/gallery.test.ts) |
 | Scene contract, sample stories | [story.ts](src/core/story.ts), [catalog.ts](src/core/catalog.ts), [examples](examples) |
 | Excerpt order, writer and review prompts | [planner.ts](src/core/planner.ts) |
 | Diagram choices and validation | [visuals.ts](src/core/visuals.ts), [patterns.ts](src/core/patterns.ts), [grounding.ts](src/core/grounding.ts) |

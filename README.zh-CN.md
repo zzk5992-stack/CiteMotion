@@ -14,9 +14,17 @@
 
 1. [打开演示页](https://zzk5992-stack.github.io/CiteMotion/?lang=zh)，选一条路线，点「揭晓」。手机向上滑，电脑按 ↓ 切换论文。
 2. [试试 PatchTST](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&story=patch)，把输入长度固定在 336，窗口长度 16，步长 8。勾选、取消末尾补齐，看看为什么会差一个窗口。
-3. 点「改编」修改一镜，也可以进[工作台](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&view=studio)试「示例 PDF」。在对应页框选图表，核对旁白，点「导出 → 离线互动短片」。对方用浏览器打开文件就能跟着操作。
+3. [从示例 PDF 里挑三张图表](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&view=studio&sample=figures)，点「生成图注分镜」，再试试「特写或标注」。选择「导出 → 离线互动短片」，对方用浏览器打开文件就能跟着操作。
 
 公开页无需注册或密钥。PDF 在浏览器内解析，支持复制提示词到常用对话工具再粘贴回复。六篇论文各有中英两版，样片单独编排，使用原创示意图和合成配音。示例 PDF 使用虚构教学数据。自动生成的初稿质量因论文和模型而异。
+
+## 先挑图，再讲结论
+
+[![从两页示例 PDF 依次选择图表，给画面添加标注，在播放页放大查看](docs/assets/figures-zh.webp)](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&view=studio&sample=figures)
+
+打开论文，点「从原图和表格起稿」，按讲述顺序选 1 到 4 张。方法图适合把镜头推近再拉回。对比实验可以在全图中框出一组点，保留坐标轴和图例。观众暂停后也能自己放大细节，下载的 HTML 同样支持。
+
+模型只能读到所选图注等文字，看不到图像。如果图注只写了“主要结果”，请补选正文证据，或对照表格自己写讲解。[九篇论文的试用记录和失败案例](docs/evaluation/figures.md)
 
 ## 在本机启动工作台
 
@@ -52,7 +60,7 @@ npm run cli -- check examples/zh/social.json
 npm run cli -- render examples/zh/social.json --out out/social.mp4 --short 1080 --srt out/social.srt
 ```
 
-换成自己的论文可先运行 `npm run cli -- inspect paper.pdf --out out/paper.json`，再用 `npm run cli -- draft out/paper.json --lang zh --prompt` 查看将发送的材料。[完整示例](docs/guide.md#command-line)
+从自己的论文提取图表可运行 `npm run cli -- inspect paper.pdf --figures --out out/paper.json --sheet out/figures.png`。预览图含论文原图，请按分享权限妥善保管。再用 `npm run cli -- draft out/paper.json --lang zh --prompt` 查看将发送的材料。[完整示例](docs/guide.md#command-line)
 
 ## 本地小模型够用吗？
 
