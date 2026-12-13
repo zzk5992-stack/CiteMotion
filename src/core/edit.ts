@@ -22,6 +22,9 @@ export function toRequest(story: Story): RequestPlan {
 export function choices(scene: Scene, story: Story) {
   const text = evidenceOf(story, scene).text;
   const items = visualOptions(text);
+  const source = evidenceOf(story, scene);
+  if (source.figure && scene.art.kind !== 'figure')
+    items.unshift({ kind: 'figure', region: source.figure });
   let valid = true;
   checkArt(scene.art, text, () => (valid = false));
   if (!items.some((art) => JSON.stringify(art) === JSON.stringify(scene.art))) items.unshift(scene.art);

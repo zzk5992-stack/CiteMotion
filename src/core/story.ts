@@ -17,12 +17,19 @@ export function text(limit: number) {
     );
 }
 export const arxivId = z.string().regex(/^\d{4}\.\d{4,5}(?:v[1-9]\d{0,2})?$/);
+const unit = z.number().finite().min(0).max(1);
+export const regionSchema = z
+  .strictObject({ x: unit, y: unit, w: unit.min(0.02), h: unit.min(0.02) })
+  .refine((r) => r.x + r.w <= 1.000001 && r.y + r.h <= 1.000001, 'Region lies outside the page');
+export type Region = z.infer<typeof regionSchema>;
+
 export const evidenceSchema = z.strictObject({
   id: z.int().positive().max(10000),
   page: z.int().positive().max(10000),
   label: text(96),
   text: text(850),
   kind: z.enum(['passage', 'note']),
+  figure: regionSchema.optional(),
 });
 export type Evidence = z.infer<typeof evidenceSchema>;
 export const paperSchema = z
@@ -40,15 +47,14 @@ export const paperSchema = z
   .refine(
     (p) => new Set(p.evidence.map((e) => e.id)).size === p.evidence.length,
     'Duplicate evidence ID',
+  )
+  .refine(
+    (p) => !!p.sha256 || p.evidence.every((e) => !e.figure),
+    'Figure suggestions require a PDF identity.',
   );
 export type Paper = z.infer<typeof paperSchema>;
 const decimal = z.string().regex(/^(?:0|[1-9]\d{0,8})(?:\.\d{1,6})?$/);
 const row = z.strictObject({ label: text(38), value: decimal });
-const unit = z.number().finite().min(0).max(1);
-export const regionSchema = z
-  .strictObject({ x: unit, y: unit, w: unit.min(0.02), h: unit.min(0.02) })
-  .refine((r) => r.x + r.w <= 1.000001 && r.y + r.h <= 1.000001, 'Region lies outside the page');
-export type Region = z.infer<typeof regionSchema>;
 export const artSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('figure'), region: regionSchema }),
   z.strictObject({ kind: z.literal('obstacles') }),

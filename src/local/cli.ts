@@ -13,6 +13,8 @@ const usage = `CiteMotion · local research shorts
   npm run studio                  build and serve on http://127.0.0.1:7860
   npm run cli -- serve [--port 7860]
   npm run cli -- inspect PAPER.pdf
+  npm run cli -- inspect PAPER.pdf --figures --out candidates.json --sheet review.png
+  npm run cli -- draft candidates.json --picks 1,2 --out figures.story.json
   npm run cli -- draft NOTES.txt --lang zh --out out/notes.story.json
   npm run cli -- draft PAPER.pdf --angle method --picks 2,5,8 --prompt
   npm run cli -- draft PAPER.pdf --provider openai --model MODEL --send --out draft.json
@@ -40,6 +42,8 @@ async function main() {
     options: {
       out: { type: 'string' },
       pdf: { type: 'string' },
+      figures: { type: 'boolean' },
+      sheet: { type: 'string' },
       provider: { type: 'string' },
       model: { type: 'string' },
       base: { type: 'string' },
@@ -68,6 +72,10 @@ async function main() {
     return;
   }
   if (extra.length) throw new Error('Unexpected argument. Quote file names containing spaces.');
+  if ((v.figures || v.sheet) && cmd !== 'inspect')
+    throw new Error('Use --figures and --sheet on inspect.');
+  if (v.sheet && (!v.figures || !v.sheet.toLowerCase().endsWith('.png')))
+    throw new Error('Use --figures and a PNG filename with --sheet');
   if (cmd === 'serve') {
     const { origin } = await serve(Number(v.port ?? process.env.PORT ?? 7860));
     console.log('CiteMotion Studio · ' + origin + '/');
@@ -115,7 +123,7 @@ async function main() {
   if (cmd === 'draft' || cmd === 'inspect') {
     const id = parseArxiv(file);
     const input = id ? await arxivPdf(id) : await read(maxBytes);
-    const paper =
+    let paper =
       id || /\.pdf$/i.test(file)
         ? await readPdf(await import('pdfjs-dist/legacy/build/pdf.mjs'), new Uint8Array(input))
         : /\.json$/i.test(file)
@@ -123,6 +131,56 @@ async function main() {
           : fromText(v.title ?? 'Notes', input.toString('utf8'));
     if (id && !paper.arxiv) paper.arxiv = id;
     if (v.title) paper.title = v.title;
+    if (v.figures) {
+      if (!paper.sha256 || !(id || /\.pdf$/i.test(file)))
+        throw new Error('Select a PDF or arXiv ID with --figures.');
+      const { scanFigures, withFigures } = await import('../core/gallery.ts');
+      const { createCanvas } = await import('@napi-rs/canvas');
+      const items = await scanFigures(
+        await import('pdfjs-dist/legacy/build/pdf.mjs'),
+        new Uint8Array(input),
+        paper.sha256,
+        (w, h) => createCanvas(w, h) as unknown as HTMLCanvasElement,
+      );
+      if (!items.length)
+        throw new Error('No clear numbered captions. Use the manual PDF crop tool in Studio.');
+      paper = paperSchema.parse(withFigures(paper, items, false).paper);
+      if (v.sheet) {
+        const cols = Math.min(3, items.length),
+          width = 500,
+          height = 330;
+        const sheet = createCanvas(width * cols, height * Math.ceil(items.length / cols));
+        const ctx = sheet.getContext('2d');
+        ctx.fillStyle = '#e7eee6';
+        ctx.fillRect(0, 0, sheet.width, sheet.height);
+        items.forEach((item, i) => {
+          const x = (i % cols) * width,
+            y = Math.floor(i / cols) * height;
+          ctx.fillStyle = '#15251e';
+          ctx.font = 'bold 20px sans-serif';
+          ctx.fillText(
+            '#' + paper.evidence[i].id + '    ' + item.label + '    /    p. ' + item.page,
+            x + 17,
+            y + 35,
+            width - 30,
+          );
+          const { image, width: w, height: h } = item.thumbnail;
+          const scale = Math.min((width - 34) / w, (height - 66) / h);
+          (ctx as unknown as CanvasRenderingContext2D).drawImage(
+            image,
+            x + (width - w * scale) / 2,
+            y + 51 + (height - 66 - h * scale) / 2,
+            w * scale,
+            h * scale,
+          );
+        });
+        await write(sheet.toBuffer('image/png'), v.sheet);
+      }
+      console.error(
+        items.length +
+          ' candidate(s). Verify crops and captions before use. The sheet contains original paper images.',
+      );
+    }
     if (cmd === 'inspect') return json(paper);
     const plan = planSchema.parse({
       paper,

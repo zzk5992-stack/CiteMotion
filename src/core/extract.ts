@@ -133,7 +133,7 @@ export interface TextPiece {
   hasEOL?: boolean;
 }
 export function pageLines(items: TextPiece[]) {
-  const lines: { text: string; x: number; y: number; h: number }[] = [];
+  const lines: { text: string; x: number; y: number; h: number; right: number }[] = [];
   let current = '',
     x = 0,
     y = 0,
@@ -141,7 +141,7 @@ export function pageLines(items: TextPiece[]) {
     right = 0;
   function flush() {
     const text = clean(current);
-    if (text.length > 1 && text.length <= 1000) lines.push({ text, x, y, h });
+    if (text.length > 1 && text.length <= 1000) lines.push({ text, x, y, h, right });
     current = '';
   }
   for (const item of items.slice(0, 50000)) {

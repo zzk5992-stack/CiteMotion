@@ -1,0 +1,117 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as pdf from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { createCanvas } from '@napi-rs/canvas';
+import { anchors, scanFigures, proposals, withFigures } from '../src/core/gallery.ts';
+import { examplePdf } from '../src/core/example.ts';
+import { digest, readPdf } from '../src/core/extract.ts';
+import { needsPdf, pageImages, figurePages } from '../src/core/figures.ts';
+import { compilePlan, makePrompt, reviewPrompt, extractive } from '../src/core/planner.ts';
+import { paperSchema } from '../src/core/story.ts';
+import { requireGrounded } from '../src/core/grounding.ts';
+import { choices } from '../src/core/edit.ts';
+
+const make = (w: number, h: number) => createCanvas(w, h) as unknown as HTMLCanvasElement;
+test('a vector PDF can become a reviewed figure draft. Only caption text reaches either model', async () => {
+  const source = examplePdf(),
+    hash = await digest(source);
+  const paper = await readPdf(pdf, source);
+  const [v, ...other] = await scanFigures(pdf, source, hash, make);
+  assert.equal(other.length, 0);
+  assert.equal(v.label, 'Figure 1');
+  assert.equal(v.page, 1);
+  assert.match(v.text, /synthetic crossing/);
+  // The synthetic chart occupies x 46..566 and y 328..554 on a 612 by 792 point page.
+  for (const [key, value] of Object.entries({ x: 46 / 612, y: 328 / 792, w: 520 / 612, h: 226 / 792 }))
+    assert.ok(Math.abs(v.figure[key as keyof typeof v.figure] - value) < 0.015);
+  const selected = withFigures(paper, [v]);
+  assert.equal(selected.picks.length, 1);
+  assert.ok(!paper.evidence.some((e) => e.figure));
+  assert.ok(selected.paper.evidence.length > paper.evidence.length);
+  const req = { ...selected, lang: 'en', angle: 'method' } as const;
+  const draft = extractive(req);
+  requireGrounded(draft);
+  assert.equal(draft.scenes.length, 1);
+  assert.deepEqual(draft.scenes[0].art, { kind: 'figure', region: v.figure });
+  assert.ok(needsPdf(draft));
+  assert.ok(!needsPdf(draft, await pageImages(pdf, source, hash, figurePages(draft), make)));
+  const model = compilePlan(req, {
+    shortName: 'Toy',
+    title: 'A synthetic crossing',
+    scene1: { title: 'Sample routes', narration: 'The example crossing is synthetic.' },
+  });
+  assert.deepEqual(model.scenes[0].art, draft.scenes[0].art);
+  assert.ok(!paperSchema.safeParse({ ...model.paper, sha256: undefined }).success);
+  for (const body of [makePrompt(req).user, reviewPrompt(model).user]) {
+    assert.ok(body.includes('synthetic crossing'));
+    for (const data of [
+      hash,
+      'Spruce',
+      'Observ',
+      'thumbnail',
+      '"region"',
+      '"x":',
+      'base64',
+      'data:image',
+    ])
+      assert.ok(!body.includes(data));
+  }
+  assert.deepEqual(choices(model.scenes[0], model).items[0], model.scenes[0].art);
+  const trimmed = withFigures(paper, [v], false);
+  assert.equal(trimmed.paper.evidence.length, 1);
+  assert.deepEqual(trimmed.picks, [1]);
+  await assert.rejects(scanFigures(pdf, source, '0'.repeat(64), make), /checksum/);
+  const abort = new AbortController();
+  abort.abort();
+  await assert.rejects(scanFigures(pdf, source, hash, make, abort.signal), { name: 'AbortError' });
+});
+
+const line = (text: string, x = 85, right = 510, y = 324) => ({ text, x, right, y, h: 10 });
+test('recognise numbered captions without turning common prose or another column into a plot', () => {
+  const rect = [0, 0, 600, 800];
+  assert.deepEqual(
+    anchors([line('Figure 4 shows a typical result.'), line('Table 3 compares two outcomes.')], rect, 2),
+    [],
+  );
+  const input = [
+    line('Figure 1: Result A', 80, 288),
+    line('Figure 2: Result B', 310, 520),
+    line('图 3：示例中带有标签的曲线。', 76, 486, 210),
+  ];
+  const hints = anchors(input, rect, 3);
+  assert.equal(hints.length, 3);
+  assert.ok(hints[0].right <= hints[1].left);
+  assert.ok(hints[0].right > 0.45 && hints[0].right < 0.55);
+  const c = createCanvas(600, 800),
+    ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 600, 800);
+  assert.deepEqual(proposals(hints, ctx.getImageData(0, 0, 600, 800)), []);
+  ctx.fillStyle = '#256246';
+  ctx.fillRect(82, 360, 196, 86);
+  ctx.fillRect(328, 360, 191, 86);
+  const images = proposals(hints, ctx.getImageData(0, 0, 600, 800));
+  assert.equal(images.length, 2);
+  assert.ok(images[0].figure.x + images[0].figure.w < images[1].figure.x);
+  assert.ok(images.every((q) => q.page === 3));
+});
+
+test('a single raster block is never assigned to both a table and a figure', () => {
+  const hints = anchors(
+    [line('Table 1: A table above a figure', 85, 490, 536), line('Figure 1: A diagram below the table')],
+    [0, 0, 600, 800],
+    1,
+  );
+  const c = createCanvas(600, 800),
+    ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 600, 800);
+  ctx.fillStyle = '#112233';
+  ctx.fillRect(80, 288, 437, 134);
+  assert.equal(proposals(hints, ctx.getImageData(0, 0, 600, 800)).length, 0);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(65, 349, 485, 20);
+  const split = proposals(hints, ctx.getImageData(0, 0, 600, 800));
+  assert.equal(split.length, 2);
+  assert.ok(split[0].figure.y + split[0].figure.h <= split[1].figure.y);
+});

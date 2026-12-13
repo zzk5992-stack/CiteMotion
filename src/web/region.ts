@@ -5,7 +5,7 @@ import { clamp } from '../core/time.ts';
 import { tr, modal, on, el, toast, icon } from './ui.ts';
 import type { Context } from './drafting.ts';
 
-async function raster(file: Blob, hash: string, pages: number[], signal: AbortSignal) {
+export async function raster(file: Blob, hash: string, pages: number[], signal: AbortSignal) {
   if (file.size > maxBytes) throw new Error(tr('Maximum size is 40 MB.', '文件大小上限为 40 MB。'));
   const [pdf, worker] = await Promise.all([
     import('pdfjs-dist/legacy/build/pdf.mjs'),
@@ -37,6 +37,14 @@ export function bindRegion(box: HTMLElement, ctx: Context) {
   const show = (image: PageImage) => {
     picker(image, page, scene.art.kind === 'figure' ? scene.art.region : undefined, (region) => {
       scene.art = { kind: 'figure', region };
+      const source = evidenceOf(story, scene);
+      if (source.figure) {
+        source.figure = region;
+        const planEvidence = ws.plan.paper.evidence.find(
+          (e) => e.id === source.id && e.page === page && e.text === source.text,
+        );
+        if (planEvidence?.figure && ws.plan.paper.sha256 === hash) planEvidence.figure = region;
+      }
       ws.invalidate();
       ctx.show();
     });

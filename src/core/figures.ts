@@ -71,27 +71,37 @@ export async function pageImages(
     for (const n of numbers) {
       signal?.throwIfAborted();
       const page = await doc.getPage(n);
-      const size = page.getViewport({ scale: 1 });
-      const maxEdge = Math.max(size.width, size.height);
-      if (!(Number.isFinite(maxEdge) && maxEdge > 0)) throw new Error('Invalid page size');
-      const viewport = page.getViewport({ scale: 2100 / maxEdge });
-      const width = Math.max(1, Math.floor(viewport.width)),
-        height = Math.max(1, Math.floor(viewport.height));
-      const canvas = make(width, height);
-      const render = page.render({ canvas, viewport, annotationMode: 0, background: '#ffffff' });
-      const cancel = () => render.cancel();
-      signal?.addEventListener('abort', cancel, { once: true });
-      try {
-        await render.promise;
-      } finally {
-        signal?.removeEventListener('abort', cancel);
-      }
-      signal?.throwIfAborted();
-      images.set(pageKey(hash, n), { image: canvas, width, height });
+      const output = await rasterPage(page, make, signal);
+      images.set(pageKey(hash, n), output);
       page.cleanup();
     }
     return images;
   } finally {
     await task.destroy();
   }
+}
+
+export async function rasterPage(
+  page: import('pdfjs-dist').PDFPageProxy,
+  make: PageFactory,
+  signal?: AbortSignal,
+  resolution = 2100,
+): Promise<PageImage> {
+  const size = page.getViewport({ scale: 1 });
+  const maxEdge = Math.max(size.width, size.height);
+  if (!(Number.isFinite(maxEdge) && maxEdge > 0)) throw new Error('Invalid page size');
+  const viewport = page.getViewport({ scale: resolution / maxEdge });
+  const width = Math.max(1, Math.floor(viewport.width)),
+    height = Math.max(1, Math.floor(viewport.height));
+  const canvas = make(width, height);
+  const render = page.render({ canvas, viewport, annotationMode: 0, background: '#ffffff' });
+  const cancel = () => render.cancel();
+  signal?.addEventListener('abort', cancel, { once: true });
+  try {
+    await render.promise;
+  } finally {
+    signal?.removeEventListener('abort', cancel);
+  }
+  signal?.throwIfAborted();
+  return { image: canvas, width, height };
 }

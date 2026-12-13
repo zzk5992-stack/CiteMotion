@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { artName, visualOptions, describeArt } from './visuals.ts';
+import { artName, evidenceArt, describeArt } from './visuals.ts';
 import {
   type Scene,
   type Story,
@@ -66,7 +66,9 @@ export function snippetPack(req: RequestPlan) {
     page: e.page,
     excerpt: e.text,
     conditionPairs: scopes(e.text).map(([percent, at]) => ({ at, percent })),
-    picture: describeArt(visualOptions(e.text)[0], lang),
+    picture: e.figure
+      ? 'PDF caption. The image is withheld. Rely on this caption alone.'
+      : describeArt(evidenceArt(e), lang),
   }));
 }
 export function makePrompt(req: RequestPlan): Prompt {
@@ -187,7 +189,7 @@ export function compilePlan(req: RequestPlan, response: unknown): Story {
   const compiled = scenes.map((s, index) => {
     const entry = locked[index];
     if (s.slot !== index + 1) throw new Error('Unexpected scene order. / 模型改变了原文顺序。');
-    const art = visualOptions(entry.text)[0];
+    const art = evidenceArt(entry);
 
     return {
       evidence: entry.id,
@@ -220,7 +222,7 @@ function excerpt(t: string) {
 }
 function rank(e: Evidence, idx: number, paperTitle: string) {
   const t = e.text,
-    art = visualOptions(t)[0];
+    art = evidenceArt(e);
   const nickname = paperTitle.split(/[:：]/, 1)[0].trim().toLowerCase();
   const own = nickname.length >= 3 && nickname.length <= 32 && t.toLowerCase().includes(nickname);
   const prior = /\bet al\.|\([A-Z][^).]{1,64}\b(?:19|20)\d{2}[a-z]?\)|等人提出/i.test(t);
@@ -279,7 +281,7 @@ export function passages(req: RequestPlan): Evidence[] {
   const chosen: Evidence[] = [];
   for (const idx of order) {
     const ranked = bank.map((v, i) => {
-      const kind = visualOptions(v.text)[0].kind;
+      const kind = evidenceArt(v).kind;
       return {
         i,
         score:
@@ -293,7 +295,7 @@ export function passages(req: RequestPlan): Evidence[] {
       };
     });
     const entry = bank.splice(ranked.sort((a, b) => b.score - a.score)[0].i, 1)[0];
-    used.add(visualOptions(entry.text)[0].kind);
+    used.add(evidenceArt(entry).kind);
     chosen.push(entry);
   }
   return chosen;
@@ -303,16 +305,18 @@ export function extractive(req: RequestPlan): Story {
   const { lang, paper } = req;
   const scenes: Scene[] = [];
   for (const e of passages(req)) {
-    const art = visualOptions(e.text)[0];
+    const art = evidenceArt(e);
     const narration = excerpt(e.text);
     scenes.push({
       evidence: e.id,
       title:
-        art.kind === 'passage'
-          ? lang === 'zh'
-            ? '原文选段'
-            : 'Paper excerpt'
-          : artName(art.kind, lang),
+        art.kind === 'figure'
+          ? e.label.split(' · ')[0].slice(0, 86)
+          : art.kind === 'passage'
+            ? lang === 'zh'
+              ? '原文选段'
+              : 'Paper excerpt'
+            : artName(art.kind, lang),
       narration,
       seconds: estimateSeconds(narration),
       art,

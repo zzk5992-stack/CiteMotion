@@ -2,7 +2,7 @@ import { examplePdf } from '../core/example.ts';
 import { fromText, maxBytes, parseArxiv } from '../core/extract.ts';
 import { passages, type RequestPlan } from '../core/planner.ts';
 import { paperSchema, parseStory, type Paper, type Story, type Evidence } from '../core/story.ts';
-import { describeArt, visualOptions } from '../core/visuals.ts';
+import { describeArt, evidenceArt } from '../core/visuals.ts';
 import { local, readDocument, getArxiv } from './api.ts';
 import { el, tr, esc, icon, ico, on, lang, modal, message } from './ui.ts';
 
@@ -139,7 +139,7 @@ export const inputBlock = () => `<div class="inputs">
  <div class="input-actions"><button class="link" data-input="paste">${icon('copy', 15)}${tr('Paste text', '粘贴原文')}</button>${local?.arxiv ? `<button class="link" data-input="arxiv">${icon('link', 15)}arXiv</button>` : ''}<span class="grow"></span><button data-input="sample" class="link">${tr('Try sample PDF', '示例 PDF')}</button></div>
 </div>`;
 function snippet(e: Evidence) {
-  return `<span class="snippet"><span><b>${esc(e.label)}</b><small>${esc(describeArt(visualOptions(e.text)[0], lang))}</small></span><span>${esc(e.text)}</span></span>`;
+  return `<span class="snippet"><span><b>${esc(e.label)}</b><small>${esc(describeArt(evidenceArt(e), lang))}</small></span><span>${esc(e.text)}</span></span>`;
 }
 export function excerptList(req: RequestPlan) {
   const rows = passages(req);

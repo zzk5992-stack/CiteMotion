@@ -22,6 +22,7 @@ import { askModel, proofread, testModel } from './api.ts';
 import { approve, config, bindModel, modelPanel, handoff, usage } from './connections.ts';
 import { type Workspace } from './session.ts';
 import { type Jobs, failure } from './jobs.ts';
+import { findIllustrations } from './gallery.ts';
 import { inputBlock, pdfPicker, selectDialog, excerptList } from './sources.ts';
 
 export type Context = {
@@ -143,6 +144,7 @@ export function sources(box: HTMLElement, ctx: Context) {
  ${inputBlock()}
  <div class="rule"></div>
  <div class="paper-name">${icon('page', 16)}<b title="${esc(p.paper.title)}">${esc(p.paper.title)}</b></div>
+ ${ws.paperFile() && p.paper.sha256 === ws.story.paper.sha256 ? `<button class="soft find-figures" data-gallery>${icon('grid', 16)} ${tr('Find figures & tables', '从原图和表格起稿')} ${icon('arrow', 14)}</button>` : ''}
  <div class="row-between pair"><label>${tr('Focus', '讲解角度')}<select name="angle">${angles.map((a) => option(a, tr(...angleNames[a]), p.angle)).join('')}</select></label>
  <label>${tr('Language', '讲解语言')}<select name="lang">${option('zh', '中文', p.lang)}${option('en', 'English', p.lang)}</select></label></div>
  <div class="row-between"><h3>${tr('Excerpts', '分镜材料')} <small class="muted">${passages(p).length} / ${p.paper.evidence.length}</small></h3>
@@ -151,6 +153,7 @@ export function sources(box: HTMLElement, ctx: Context) {
  ${modelPanel(ws.author)}
  <button class="accent generate" data-generate>${icon('video')}${basic ? tr('Make a reading draft', '生成摘读分镜') : ws.author.mode === 'paste' ? tr('Open prompt', '打开提示词') : tr('Generate storyboard', '生成讲解与分镜')}</button>
  `;
+  on(box, '[data-gallery]', () => findIllustrations(ctx));
   pdfPicker(box, (title, action) => {
     ctx.stop();
     void jobs.run(title, action, (loaded) => {

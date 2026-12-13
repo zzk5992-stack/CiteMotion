@@ -1,7 +1,7 @@
 import { patterns, type Pattern } from './patterns.ts';
 import { artSchema } from './story.ts';
 import { checkArt } from './grounding.ts';
-import type { Art, ArtKind, Language } from './story.ts';
+import type { Art, ArtKind, Language, Evidence } from './story.ts';
 
 const labels: Record<ArtKind, [string, string]> = {
   figure: ['Original PDF region', '原论文局部'],
@@ -55,7 +55,11 @@ export function describeArt(art: Art, lang: Language) {
   }
 }
 
-/** A provider may select a preset. It never gets to pick a number, URL or program to render. */
+/** A caption that the reader has selected carries its exact PDF region. */
+export function evidenceArt(e: Evidence): Art {
+  return e.figure ? { kind: 'figure', region: e.figure } : visualOptions(e.text)[0];
+}
+/** Only local parsing selects a preset, number or label to render. */
 export function visualOptions(text: string): Art[] {
   const choices: Art[] = [];
   const s = text.normalize('NFKC').replace(/(\d)\s+%/g, '$1%');

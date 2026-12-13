@@ -3,7 +3,7 @@ import { evidenceOf, tones, pageLink, parseStory } from '../core/story.ts';
 import { estimateSeconds } from '../core/time.ts';
 import { choices, comparable } from '../core/edit.ts';
 import { audit } from '../core/grounding.ts';
-import { describeArt, visualOptions } from '../core/visuals.ts';
+import { describeArt, evidenceArt } from '../core/visuals.ts';
 import { dataSentence } from '../core/recipes.ts';
 import { palettes } from '../renderer/paint.ts';
 import { el, esc, icon, lang, tr, modal, option, on, outside, toast } from './ui.ts';
@@ -136,7 +136,7 @@ export function editPanel(box: HTMLElement, ctx: Context, player: Player, refres
       const e = s.paper.evidence.find((r) => r.id === Number(b.dataset.eid))!;
       if (e.id !== source.id) {
         scene.evidence = e.id;
-        scene.art = visualOptions(e.text)[0];
+        scene.art = evidenceArt(e);
         ws.invalidate();
         ctx.show();
       }

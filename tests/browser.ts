@@ -227,6 +227,20 @@ async function staticSite() {
       .evaluateAll((ns) => ns.map((n) => (n as HTMLOptionElement).value)),
     ['basic', 'paste'],
   );
+  await click('[data-gallery]');
+  await idle(page);
+  assert.equal(await page.locator('[data-figure]').count(), 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.ok(await l('[data-use-figures]').isDisabled());
+  await click('[data-figure]');
+  await click('[data-use-figures]');
+  await idle(page);
+  assert.equal(await l('[name=heading]').inputValue(), 'Figure 1');
+  assert.match(await l('[name=narration]').inputValue(), /synthetic crossing/);
+  await click('[data-generate]');
+  const guessed = parseStory(JSON.parse(await readFile(await download(page, '[data-json]'), 'utf8')));
+  assert.equal(guessed.scenes.length, 1);
+  assert.equal(guessed.scenes[0].art.kind, 'figure');
   await click('[data-crop]');
   await idle(page);
   await click('[data-use-fig]');
