@@ -284,7 +284,7 @@ function compareWording(source: string, scene: Scene, issue: Warn) {
     if (
       gain &&
       numberTokens(words).includes(gain[1]) &&
-      !/\bover\b|\bagainst\b|relative to|versus|\bvs\.?\s|compared (?:to|with)|相较|相比|相对(?:于|以往|此前|先前|基线|之前)|[比较].{1,25}(?:提升|提高|增长|降低|增加|进步|减少)/.test(
+      !/\bover\b|\bagainst\b|relative to|versus|\bvs\.?\s|compared (?:to|with)|相较|相比|相对(?:于|以往|此前|先前|基线|之前|[ ]*[a-z])|[比较].{1,25}(?:提升|提高|增长|降低|增加|进步|减少)/.test(
         words,
       )
     )
@@ -321,7 +321,12 @@ function compareWording(source: string, scene: Scene, issue: Warn) {
   );
 }
 
-export function auditScene(scene: Scene, source: Evidence | undefined, index = 0): Finding[] {
+export function auditScene(
+  scene: Scene,
+  source: Evidence | undefined,
+  index = 0,
+  lang?: Story['lang'],
+): Finding[] {
   const issues: Finding[] = [];
   const issue: Warn = (code, en, zh, level = 'block') => {
     issues.push({ scene: index, code, en, zh, level });
@@ -333,6 +338,14 @@ export function auditScene(scene: Scene, source: Evidence | undefined, index = 0
   const text = scene.title + ' ' + scene.narration;
   const s = normalize(source.text);
   const spoken = normalize(text);
+  if (lang === 'en' && /[\u3400-\u9fff]/.test(text) && !/[\u3400-\u9fff]/.test(source.text)) {
+    issue(
+      'mixed-language',
+      'Check the unexpected Chinese characters in this English scene.',
+      '英文镜头里出现了原文没有的汉字，请检查语言。',
+      'review',
+    );
+  }
   const tokens = numberTokens(spoken);
   const absent = [...new Set(tokens.filter((t) => !hasNumber(s, t)))];
   if (absent.length)
@@ -388,7 +401,15 @@ export function auditScene(scene: Scene, source: Evidence | undefined, index = 0
   }
   const pairs = scopes(s);
   if (source.kind === 'passage' && tokens.some((v) => v.endsWith('%'))) {
+    // A sentence can report both an absolute accuracy and a separate relative gain.
+    const relativeValues = Array.from(
+      s.matchAll(
+        /(\d+(?:\.\d+)?%)\s+relative\b|\brelative (?:gain|improvement|reduction|decrease|increase) of (\d+(?:\.\d+)?%)|相对(?:增幅|提升|降低|变化)(?:了|为)?\s*(\d+(?:\.\d+)?%)/g,
+      ),
+      (m) => m[1] ?? m[2] ?? m[3],
+    );
     if (
+      (!relativeValues.length || relativeValues.some((value) => tokens.includes(value))) &&
       /(?:\d%\s+relative\b|\brelative (?:gain|improvement|reduction|decrease|increase)|相对(?:增幅|提升|降低|变化))/.test(
         s,
       ) &&
@@ -528,11 +549,18 @@ export function auditScene(scene: Scene, source: Evidence | undefined, index = 0
   )
     issue('trainable', 'Preserve the trainable-parameter qualifier.', '请保留“可训练参数”限定。');
   if (
-    /(?:\boften\b|\bsometimes\b)/.test(s) &&
-    /%/.test(spoken) &&
-    !/\boften\b|sometimes|occasionally|部分|通常|有时|经常|往往|常在|常有|一些/.test(spoken)
+    /\b(?:often|sometimes|generally|typically|usually)\b|通常|一般而言|往往/.test(s) &&
+    /%|outperform|better|faster|superior|beat(?:s)?\b|超过|优于|更好|更快|胜过/.test(spoken) &&
+    !/\boften\b|sometimes|occasionally|generally|typically|usually|部分|通常|一般|有时|经常|往往|常在|常有|一些/.test(
+      spoken,
+    )
   )
-    issue('frequency', 'Keep the frequency qualifier.', '请保留频率限定。');
+    issue(
+      'frequency',
+      'Keep the frequency qualifier.',
+      '请保留“通常”“有时”等频率限定。',
+      /%/.test(spoken) && /\b(?:often|sometimes)\b/.test(s) ? 'block' : 'review',
+    );
   if (
     /current(?:ly)? (?:the )?best|still the best|目前最优|当前最先进|迄今最好|至今领先|全面超越|所有场景|绝对安全/.test(
       spoken,
@@ -610,6 +638,7 @@ export function audit(story: Story) {
       scene,
       story.paper.evidence.find((e) => e.id === scene.evidence),
       i,
+      story.lang,
     ),
   );
   if (!story.paper.sha256)

@@ -1,0 +1,156 @@
+{
+  "revision": "f6991d5",
+  "model": "Qwen3.5-9B-4bit",
+  "runtime": "MLX",
+  "input": "examples/field-test.json",
+  "zh": {
+    "draft": {
+      "shortName": "Birds in Wind",
+      "title": "风噪中的鸟鸣：特征提取器对比",
+      "usage": {
+        "ms": 8880,
+        "inputTokens": 864,
+        "outputTokens": 209
+      },
+      "scenes": [
+        {
+          "title": "能否在风噪中识别鸟鸣？",
+          "narration": "本研究通过模拟数据，探讨分类器能否从混合了风噪声的录音中区分出鸟叫声。"
+        },
+        {
+          "title": "冻结编码器与线性分类器",
+          "narration": "研究仅训练最终的线性分类器，特征编码器保持冻结，处理流程为噪声音频经编码器后输出鸟鸣标签。"
+        },
+        {
+          "title": "Reed 特征在验证集表现优异",
+          "narration": "在模拟验证集上，使用 Reed 特征的线性分类器达到 84% 的 top-1 准确率，相对 Moss 方法提升了 5%。"
+        },
+        {
+          "title": "Reed 优于 Pine 但受限于模拟",
+          "narration": "在相同计算预算下，Reed 通常优于 Pine，但研究未评估真实森林录音，结论存在局限性。"
+        }
+      ]
+    },
+    "independent": [
+      {
+        "usage": {
+          "ms": 2823,
+          "inputTokens": 410,
+          "outputTokens": 37
+        },
+        "words": {
+          "title": "模拟风噪下的鸟叫分类",
+          "narration": "研究用模拟数据测试分类器能否在风噪中区分鸟叫，所有结果均为虚构。"
+        }
+      },
+      {
+        "usage": {
+          "ms": 2617,
+          "inputTokens": 412,
+          "outputTokens": 32
+        },
+        "words": {
+          "title": "仅训练分类器",
+          "narration": "研究将特征编码器冻结，仅训练最终的线性分类器，输入为噪声音频。"
+        }
+      },
+      {
+        "usage": {
+          "ms": 3419,
+          "inputTokens": 462,
+          "outputTokens": 54
+        },
+        "words": {
+          "title": "Reed 特征分类器性能对比",
+          "narration": "在模拟验证集上，基于 Reed 特征的线性分类器 top-1 准确率为 84%，相对 Moss 提升 5%，与有监督基线持平。"
+        }
+      },
+      {
+        "usage": {
+          "ms": 2953,
+          "inputTokens": 406,
+          "outputTokens": 41
+        },
+        "words": {
+          "title": "Reed 与 Pine 音频性能对比",
+          "narration": "在相同计算预算下，Reed 在模拟音频上表现优于 Pine，但未评估真实森林录音。"
+        }
+      }
+    ]
+  },
+  "en": {
+    "draft": {
+      "shortName": "Birds in Wind",
+      "title": "Fictional Bird Call Study",
+      "usage": {
+        "ms": 7807,
+        "inputTokens": 771,
+        "outputTokens": 179
+      },
+      "scenes": [
+        {
+          "title": "Can we hear birds in wind?",
+          "narration": "This fictional study asks if a classifier can distinguish bird calls from recordings mixed with simulated wind noise."
+        },
+        {
+          "title": "Frozen encoder, linear head",
+          "narration": "The method trains only a final linear classifier while keeping the feature encoder frozen on noisy audio inputs."
+        },
+        {
+          "title": "Reed features beat Moss",
+          "narration": "On the simulated validation set, a linear classifier using Reed features achieved 84% top-1 accuracy, a 5% relative gain over Moss."
+        },
+        {
+          "title": "Reed wins on simulated audio",
+          "narration": "At the same computational budget, Reed generally outperforms Pine on simulated audio, though no recordings from real forests were evaluated."
+        }
+      ]
+    },
+    "independent": [
+      {
+        "usage": {
+          "ms": 2900,
+          "inputTokens": 374,
+          "outputTokens": 40
+        },
+        "words": {
+          "title": "Simulated Bird Call Classification",
+          "narration": "The study evaluates whether a classifier can distinguish bird calls from recordings mixed with wind noise, noting that all sounds and results are simulated."
+        }
+      },
+      {
+        "usage": {
+          "ms": 2525,
+          "inputTokens": 375,
+          "outputTokens": 29
+        },
+        "words": {
+          "title": "Frozen Encoder with Linear Classifier",
+          "narration": "The study trains only the final linear classifier while keeping the feature encoder frozen."
+        }
+      },
+      {
+        "usage": {
+          "ms": 3201,
+          "inputTokens": 425,
+          "outputTokens": 48
+        },
+        "words": {
+          "title": "Linear Classifier Matches Supervised Baseline",
+          "narration": "On the simulated validation set, a linear classifier using Reed features achieved 84% top-1 accuracy, which is 持平 compared to the supervised baseline."
+        }
+      },
+      {
+        "usage": {
+          "ms": 3024,
+          "inputTokens": 370,
+          "outputTokens": 44
+        },
+        "words": {
+          "title": "Reed Outperforms Pine on Simulated Audio",
+          "narration": "At the same computational budget, Reed generally outperforms Pine on simulated audio, though no recordings from real forests were evaluated."
+        }
+      }
+    ]
+  }
+}

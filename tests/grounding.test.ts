@@ -237,3 +237,31 @@ test('a gain against one system cannot be left floating next to a tie with anoth
   assert.ok(!codes('The score is 90%, on par with Atlas.').includes('gain-baseline'));
   assert.ok(!codes('This is a relative gain of 5% over earlier models.').includes('gain-baseline'));
 });
+
+test('distinguish an absolute score from the relative gain reported in the same passage', () => {
+  const s = 'The score is 94%, a 3% relative gain over Alpha, matching the performance of Beta.';
+  const check = (v: string) => find({ kind: 'passage' }, s, v);
+  assert.ok(!check('The score is 94%.').includes('relative'));
+  assert.ok(check('The score improved by 3%.').includes('relative'));
+  assert.ok(!check('相对 Alpha 提升3%，与 Beta 持平。').includes('gain-baseline'));
+  assert.ok(
+    find({ kind: 'passage' }, 'The method generally outperforms Beta.', '该方法优于 Beta。').includes(
+      'frequency',
+    ),
+  );
+  assert.ok(
+    !find(
+      { kind: 'passage' },
+      'The method generally outperforms Beta.',
+      '一般来说，该方法优于 Beta。',
+    ).includes('frequency'),
+  );
+  assert.ok(
+    auditScene(
+      { ...shot, art: { kind: 'passage' }, narration: 'The two methods are 持平.' },
+      { ...source, text: s },
+      0,
+      'en',
+    ).some((f) => f.code === 'mixed-language'),
+  );
+});

@@ -50,9 +50,11 @@ export function rewritePrompt(raw: RewriteRequest): Prompt {
   const comparison = comparisonLimit(input.excerpt);
   const caution =
     comparison === 'tie'
-      ? 'The excerpt describes comparable performance. Keep that comparison distinct from any gain against another baseline. Say 持平 or 相当 in Chinese. Omit the gain if you cannot name its comparator.'
+      ? 'The excerpt describes comparable performance. Keep that comparison distinct from any gain against another baseline. Omit the gain if you cannot name its comparator.' +
+        (input.lang === 'zh' ? ' 中文用持平或相当。' : ' Use only English.')
       : comparison === 'positive'
-        ? 'The excerpt says a method worked well in a comparison. Do not turn this into a claim that it won. In Chinese use 表现良好.'
+        ? 'The excerpt says a method worked well in a comparison. Do not turn this into a claim that it won.' +
+          (input.lang === 'zh' ? ' 中文可用表现良好。' : '')
         : '';
   const languageGuide =
     input.lang === 'zh'
@@ -64,7 +66,7 @@ ${briefs[input.mode]}
 ${languageGuide}
 Use a neutral topic heading. Check it against the excerpt separately from the narration. Do not state a winner in the heading.
 ${caution}
-Only the excerpt is evidence. Do not use knowledge from memory. You cannot see a figure. An illustration label cannot support a factual claim. Never invent a trend, meaning, cause, ranking or limitation. Keep uncertainty, frequency, relative changes, metrics, comparison direction, denominators and baselines. State exactly what was evaluated. Preserve a linear classifier or linear probe when reporting its score. Never add a dataset name, test set, validation set or training set unless explicitly named in the excerpt. Keep "trainable" for trainable parameters. Matched compute does not imply lower cost. A toy example is not measured performance. Never pair a percentage with the wrong condition. Omit numbers if the conditions cannot fit.
+Only the excerpt is evidence. Do not use knowledge from memory. You cannot see a figure. An illustration label cannot support a factual claim. Never invent a trend, meaning, cause, ranking or limitation. Keep frequency words such as generally and usually. Keep uncertainty, relative changes, metrics, comparison direction, denominators and baselines. State exactly what was evaluated. Preserve a linear classifier or linear probe when reporting its score. Never add a dataset name, test set, validation set or training set unless explicitly named in the excerpt. Keep "trainable" for trainable parameters. Matched compute does not imply lower cost. A toy example is not measured performance. Never pair a percentage with the wrong condition. Omit numbers if the conditions cannot fit.
 Return exactly {"title":"short heading","narration":"spoken explanation"} and nothing else. No markdown, scene IDs, image directions or other fields.`,
     user: JSON.stringify({ ...input, ...(pairs.length ? { conditionPairs: pairs } : {}) }),
   };
@@ -77,7 +79,7 @@ export function proposeChange(story: Story, index: number, change: Wording, keep
       ? before.seconds
       : estimateSeconds(words.narration);
   const after = { ...before, ...words, seconds };
-  const findings = auditScene(after, evidenceOf(story, before), index);
+  const findings = auditScene(after, evidenceOf(story, before), index, story.lang);
   const next = { ...story, scenes: story.scenes.map((scene, i) => (i === index ? after : scene)) };
   return { next, findings };
 }

@@ -128,3 +128,13 @@ test('a one-scene request uses the existing transport once and never accepts ext
     assert.equal(calls, 1);
   }
 });
+
+test('English instructions do not introduce Chinese comparison words into an English edit', () => {
+  for (const excerpt of [
+    'The score matches the performance of Birch.',
+    'It performs well compared to Ash.',
+  ]) {
+    const req = { lang: 'en', mode: 'evidence', excerpt, illustration: 'Original figure' } as const;
+    assert.doesNotMatch(rewritePrompt(req).system, /[\u3400-\u9fff]/);
+  }
+});
