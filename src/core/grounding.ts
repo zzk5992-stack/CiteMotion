@@ -1,0 +1,418 @@
+import { patterns } from './patterns.ts';
+import type { Art, Evidence, Scene, Story } from './story.ts';
+
+export type Finding = {
+  scene: number;
+  level: 'block' | 'review';
+  code: string;
+  en: string;
+  zh: string;
+};
+const normalize = (s: string) =>
+  s
+    .normalize('NFKC')
+    .replace(/−/g, '-')
+    .replace(/(?<=\d),(?=\d{3}(?:\D|$))/g, '')
+    .replace(/\s+%/g, '%')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+function chinesePercentages(s: string) {
+  return s.replace(
+    /百分之([零〇一二两三四五六七八九十百千万亿]+)(?:点([零〇一二三四五六七八九]+))?/g,
+    (original, integer: string, decimal?: string) => {
+      const digits = (ch: string) =>
+        '零一二三四五六七八九'.indexOf(ch.replace('两', '二').replace('〇', '零'));
+      let total = 0,
+        part = 0;
+      for (const c of integer) {
+        const d = digits(c);
+        if (d >= 0) {
+          part = part * 10 + d;
+          continue;
+        }
+        const unit = ({ 十: 10, 百: 100, 千: 1000 } as Record<string, number>)[c];
+        if (!unit) return original;
+        total += (part || 1) * unit;
+        part = 0;
+      }
+      return (
+        String(total + part) + (decimal ? '.' + Array.from(decimal).map(digits).join('') : '') + '%'
+      );
+    },
+  );
+}
+export function numberTokens(s: string) {
+  return [
+    ...chinesePercentages(normalize(s)).matchAll(
+      /(?<![\d.])(?:[+-](?=\d))?\d+(?:\.\d+)?(?:e[+-]?\d+)?%?/g,
+    ),
+  ].map((m) => m[0]);
+}
+function hasNumber(source: string, value: string) {
+  return numberTokens(source).includes(normalize(value));
+}
+function hasLiteral(source: string, value: string) {
+  return normalize(source).includes(normalize(value));
+}
+export function patchCount(length: number, size: number, stride: number, pad: boolean) {
+  return Math.floor((length - size) / stride) + 1 + Number(pad);
+}
+export function scopes(source: string) {
+  return [
+    ...normalize(source).matchAll(/(\d+(?:\.\d+)?%)\s*\(\s*(?:at|horizon[=:]?)\s*(\d+)\s*\)/g),
+  ].map((m) => [m[1], m[2]]);
+}
+
+type Warn = (code: string, en: string, zh: string, level?: Finding['level']) => void;
+
+const escapeRE = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function sourceCaseConflict(source: string, v: string) {
+  return source.includes(v + 'M') && !source.includes(v + 'm');
+}
+function exactValue(s: string, value: string, unit: string) {
+  const normalized = normalize(unit);
+  if (unit === 'M' || (unit === 'm' && sourceCaseConflict(s, value))) return false;
+  const u =
+    normalized === 's'
+      ? '(?:s|seconds?|secs?)'
+      : normalized === 'min'
+        ? '(?:min|minutes?)'
+        : normalized === 'ms'
+          ? '(?:ms|milliseconds?)'
+          : normalized === 'm'
+            ? '(?:m|met(?:er|re)s?)'
+            : escapeRE(normalized);
+  return new RegExp(
+    '(?<![\\d.\\-+])' + escapeRE(value) + '\\s*' + u + '(?![a-z0-9]|\\.\\d|%)',
+    'i',
+  ).test(normalize(s));
+}
+
+// Labels and numbers must occur together, before the next label. This rejects
+// switching the values of A and B even when every number appears on the page.
+function checkComparison(art: Extract<Art, { kind: 'compare' }>, s: string, issue: Warn) {
+  const source = normalize(s);
+  const normalized = art.rows.map((row) => normalize(row.label));
+  const unique = new Set(normalized);
+  const matches = normalized.map((label) => [
+    ...source.matchAll(new RegExp('(?<![a-z0-9])' + escapeRE(label) + '(?![a-z0-9])', 'g')),
+  ]);
+  if (unique.size !== normalized.length || matches.some((list) => list.length !== 1)) {
+    issue(
+      'compare-labels',
+      'Each comparison label must occur once in this passage.',
+      '每个对照标签必须在同一段中唯一出现。',
+    );
+    return;
+  }
+  const starts = matches.map((ms) => ms[0].index!);
+  art.rows.forEach((row, i) => {
+    const from = starts[i] + normalized[i].length;
+    const to = Math.min(...starts.filter((start) => start >= from), source.length, from + 65);
+    const context = source.slice(from, to).split(/[;。；]/u, 1)[0];
+    if (
+      (art.unit === 'm' && sourceCaseConflict(s, row.value)) ||
+      !exactValue(context, row.value, art.unit) ||
+      numberTokens(context)[0] !== row.value + (art.unit === '%' ? '%' : '')
+    ) {
+      issue(
+        'compare-pair',
+        'Check the label, value and unit for ' + row.label + '.',
+        '请核对 ' + row.label + ' 绑定的数值和单位。',
+      );
+    }
+  });
+  if (!hasLiteral(source, art.context) || !hasLiteral(source, art.metric))
+    issue(
+      'compare-scope',
+      'Metric and comparison context must be copied from this passage.',
+      '指标和比较条件必须摘自这一段。',
+    );
+  if (!art.rows.some((row) => Number(row.value) > 0))
+    issue(
+      'compare-scale',
+      'At least one value must be positive for a bar chart.',
+      '条形图至少需要一个正数。',
+    );
+}
+export function checkArt(art: Art, source: string, issue: Warn) {
+  const need = (s: string | number) => {
+    if (!hasNumber(source, String(s)))
+      issue('visual-number', 'Animation value absent from the excerpt: ' + s, '原文缺少动画参数 ' + s);
+  };
+  switch (art.kind) {
+    case 'change':
+    case 'ablation':
+    case 'paired':
+    case 'range':
+    case 'combine':
+    case 'freeze':
+    case 'graph':
+      if (!patterns[art.kind](source))
+        issue(
+          'pattern',
+          'This excerpt does not match the required diagram.',
+          '所选证据无法支撑这一图形。',
+        );
+      break;
+    case 'horizons': {
+      const rows = scopes(source);
+      if (
+        rows.length < 2 ||
+        rows.length > 5 ||
+        new Set(rows.map((row) => row[1])).size !== rows.length ||
+        rows.some(([v, h]) => v.length > 9 || h.length > 6) ||
+        !rows.some(([v]) => parseFloat(v) > 0) ||
+        !/\bMSE\b/i.test(source) ||
+        !/decreas|reduc/i.test(source)
+      ) {
+        issue(
+          'horizons',
+          'Require 2–5 distinct conditions with explicit MSE decreases.',
+          '需有 2 至 5 组不同条件，且原文须明确 MSE 的降幅。',
+        );
+      }
+      break;
+    }
+    case 'metric':
+      if (art.unit ? !exactValue(source, art.value, art.unit) : !hasNumber(source, art.value))
+        issue(
+          'metric',
+          'This number and unit must appear together.',
+          '此数字和单位在原文中没有成对出现。',
+        );
+      break;
+    case 'timeline': {
+      const q = normalize(source);
+      const parts = [art.observed, art.forecast];
+      const a = q.indexOf(art.observed),
+        b = q.indexOf(art.forecast, a + art.observed.length);
+      if (
+        a < 0 ||
+        b < 0 ||
+        !exactValue(q.slice(0, b), art.observed, art.unit) ||
+        !exactValue(q.slice(b), art.forecast, art.unit) ||
+        parts.some((v) => Number(v) <= 0) ||
+        !/(observ|histor|past|input|观测|观察|历史|输入)/i.test(q.slice(0, b)) ||
+        !/(predict|forecas|future|horizon|预测|未来)/i.test(q.slice(a))
+      ) {
+        issue(
+          'timeline',
+          'Require a positive observation span followed by a forecast span in the same unit.',
+          '请在同一段中先标明观测长度，再标明同单位的预测长度。',
+        );
+      }
+      break;
+    }
+    case 'windows': {
+      [art.length, art.size, art.stride].forEach(need);
+      if (
+        art.size > art.length ||
+        art.stride > art.size ||
+        !/(?:patch|window|窗口|分段|切片)/i.test(source) ||
+        (art.pad && !/pad|补齐|填充/i.test(source))
+      ) {
+        issue(
+          'windows',
+          'Check the window length, stride and padding rule.',
+          '检查窗口、步长和补齐规则。',
+        );
+      }
+      break;
+    }
+    case 'routes':
+      need(art.count);
+      if (!/trajector|paths?|routes?|轨迹|路径|路线/i.test(source))
+        issue('routes', 'Use a trajectory sampling passage.', '需要描述轨迹采样的原文。');
+      break;
+    case 'noise':
+      if (!/noise|gaussian|噪声|高斯/i.test(source))
+        issue('noise', 'This illustration needs evidence about noise.', '该示意图需要有关噪声的原文。');
+      break;
+    case 'flow': {
+      let pos = 0;
+      for (const step of art.steps) {
+        const i = normalize(source).indexOf(normalize(step), pos);
+        if (i < 0) {
+          issue('flow', 'Steps must occur in order in this passage.', '各步骤须按顺序出现在原文。');
+          break;
+        }
+        pos = i + normalize(step).length;
+      }
+      break;
+    }
+    case 'compare':
+      checkComparison(art, source, issue);
+      break;
+    case 'passage':
+      if (art.focus && !hasLiteral(source, art.focus))
+        issue('focus', 'Focus text is missing from the source.', '高亮内容不在该段原文中。');
+  }
+}
+export function auditScene(scene: Scene, source: Evidence | undefined, index = 0): Finding[] {
+  const issues: Finding[] = [];
+  const issue: Warn = (code, en, zh, level = 'block') => {
+    issues.push({ scene: index, code, en, zh, level });
+  };
+  if (!source) {
+    issue('source', 'Missing evidence.', '分镜缺少依据。');
+    return issues;
+  }
+  const text = scene.title + ' ' + scene.narration;
+  const s = normalize(source.text);
+  const spoken = normalize(text);
+  const tokens = numberTokens(spoken);
+  const absent = [...new Set(tokens.filter((t) => !hasNumber(s, t)))];
+  if (absent.length)
+    issue(
+      'number',
+      'Check the source for ' + absent.join(', '),
+      '以下数字未匹配原文：' + absent.join('、'),
+    );
+  for (const m of spoken.matchAll(
+    /(?<![.\d+-])(\d+(?:\.\d+)?)\s*(gb|mb|kb|fps|ms|km|ghz|milliseconds?|seconds?|毫秒|秒|公里|米)(?![a-z])/gi,
+  )) {
+    const u: Record<string, string> = {
+      秒: 's',
+      米: 'm',
+      毫秒: 'ms',
+      公里: 'km',
+      second: 's',
+      seconds: 's',
+      millisecond: 'ms',
+      milliseconds: 'ms',
+    };
+    if (
+      !exactValue(source.text, m[1], m[2]) &&
+      !exactValue(source.text, m[1], u[m[2]] ?? m[2]) &&
+      !(u[m[2]] === 's' && exactValue(s, m[1], '秒')) &&
+      !(u[m[2]] === 'ms' && exactValue(s, m[1], '毫秒'))
+    ) {
+      issue('unit', 'Check the unit for ' + m[0] + '.', '请检查 ' + m[0] + ' 的单位。');
+      break;
+    }
+  }
+  const pairs = scopes(s);
+  if (/百分之/.test(chinesePercentages(spoken)) && !/百分之/.test(s))
+    issue(
+      'written-percent',
+      'Use literal digits for percentages.',
+      '请改用原文中的阿拉伯数字表达百分比。',
+    );
+  if (/(?:数十|几十|几百|成百上千|[零一二两三四五六七八九十百千万亿]+)倍/.test(spoken) && !/倍/.test(s))
+    issue('written-ratio', 'Keep ratios in the notation used by the paper.', '倍数请保留原文数字形式。');
+  const used = pairs.filter(([pct]) => tokens.includes(pct));
+  for (const [pct, condition] of used) {
+    if (!tokens.includes(condition)) {
+      issue(
+        'condition',
+        pct + ' needs its horizon ' + condition + '.',
+        pct + ' 需带上对应预测长度 ' + condition + '。',
+      );
+    }
+  }
+  if (used.length > 1) {
+    const percentOrder = tokens.filter((t) => used.some(([x]) => x === t));
+    const horizonOrder = tokens.filter((t) => pairs.some(([, x]) => x === t));
+    if (
+      percentOrder.length === horizonOrder.length &&
+      percentOrder.some((x, i) => !pairs.some(([p, h]) => x === p && h === horizonOrder[i]))
+    ) {
+      issue(
+        'pair-order',
+        'Percentages and horizons appear in a conflicting order.',
+        '百分数和预测长度的对应顺序与原文冲突。',
+      );
+    }
+  }
+  if (
+    tokens.some((v) => v.endsWith('%')) &&
+    /\bmse\b/.test(s) &&
+    !/\bmse\b|均方误差|mean squared error/.test(spoken)
+  )
+    issue('metric-scope', 'Name MSE as the measured quantity.', '请写明这里比较的是均方误差 MSE。');
+  if (
+    /trainable parameters?/.test(s) &&
+    /参数|parameters?/.test(spoken) &&
+    !/可训练|更新的参数|trainable|parameters? (?:to |that )?(?:update|train)/.test(spoken)
+  )
+    issue('trainable', 'Preserve the trainable-parameter qualifier.', '请保留“可训练参数”限定。');
+  if (
+    /(?:\boften\b|\bsometimes\b)/.test(s) &&
+    /%/.test(spoken) &&
+    !/\boften\b|sometimes|occasionally|部分|通常|有时|经常|往往|常在|常有|一些/.test(spoken)
+  )
+    issue('frequency', 'Keep the frequency qualifier.', '请保留频率限定。');
+  if (
+    /current(?:ly)? (?:the )?best|still the best|目前最优|当前最先进|迄今最好|至今领先|全面超越|所有场景|绝对安全/.test(
+      spoken,
+    ) &&
+    !s.includes(spoken)
+  )
+    issue(
+      'unbounded',
+      'Limit this claim to the paper’s tests and date.',
+      '把结论限定到论文的测试范围和发表时间。',
+    );
+  if (/(?:降低|减少|缩减|下降|增加|提升|缩小|升高)了?\s*\d+(?:\.\d+)?\s*倍/.test(spoken))
+    issue('factor', 'Use an unambiguous ratio.', '请明确哪个数更小，避免用“降低几倍”。');
+  if (
+    source.kind === 'passage' &&
+    /显著|大幅|significant(?:ly)?|substantially/i.test(spoken) &&
+    !/significant|substantial|显著|大幅/.test(s)
+  )
+    issue(
+      'strength',
+      'Check the claimed strength of this result.',
+      '请核对“显著”等强度措辞是否有依据。',
+      'review',
+    );
+  if (
+    /(?:\bbest\b|\bstate.of.the.art\b|最优|最佳|最先进|证明|导致|causes?|proves?)/i.test(text) &&
+    source.kind === 'passage'
+  )
+    issue(
+      'scope',
+      'Check the scope, date and causal wording.',
+      '请核对比较范围、时间和因果措辞。',
+      'review',
+    );
+  if (
+    /improv|lower|decreas/.test(s) &&
+    /(?:误差|错误率)(?:有|得到|获得|相对)?(?:提高|上升|提升|增加)/.test(spoken)
+  )
+    issue('direction', 'Check the sign of the error change.', '请检查误差改善的方向。');
+  if (
+    /(?:\b(?:may|might|could|suggests)\b|可能|或许)/.test(s) &&
+    !/(?:may|might|could|suggest|可能|有望|或许|似乎)/.test(spoken) &&
+    source.kind === 'passage'
+  )
+    issue('hedge', 'The source expresses uncertainty.', '原文有不确定性措辞，请核对。', 'review');
+  checkArt(scene.art, source.text, issue);
+  return issues;
+}
+export function audit(story: Story) {
+  const issues = story.scenes.flatMap((scene, i) =>
+    auditScene(
+      scene,
+      story.paper.evidence.find((e) => e.id === scene.evidence),
+      i,
+    ),
+  );
+  const rootTokens = numberTokens(story.title + ' ' + story.shortName);
+  const full = story.paper.title + ' ' + story.paper.evidence.map((q) => q.text).join(' ');
+  if (rootTokens.some((n) => !hasNumber(full, n)))
+    issues.push({
+      scene: -1,
+      code: 'title-number',
+      level: 'block',
+      en: 'Check the numbers in the film title.',
+      zh: '请核对片名中的数字。',
+    });
+  return issues;
+}
+export function requireGrounded(story: Story) {
+  const bad = audit(story).filter((x) => x.level === 'block');
+  if (bad.length) throw new Error(bad.map((b) => '#' + (b.scene + 1) + ' ' + b[story.lang]).join(' '));
+}
