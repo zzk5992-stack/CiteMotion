@@ -1,0 +1,33 @@
+{
+  "title": "Bird calls in the wind · a fictional exercise",
+  "evidence": [
+    {
+      "id": 1,
+      "page": 1,
+      "kind": "passage",
+      "label": "Synthetic · Question",
+      "text": "In this fictional study, we ask whether a classifier can distinguish bird calls in recordings mixed with wind noise. All sounds and results are simulated."
+    },
+    {
+      "id": 2,
+      "page": 1,
+      "kind": "passage",
+      "label": "Synthetic · Pipeline",
+      "text": "We train only the final linear classifier. The feature encoder stays frozen. The pipeline is: noisy audio → frozen encoder → linear classifier → bird label."
+    },
+    {
+      "id": 3,
+      "page": 2,
+      "kind": "passage",
+      "label": "Synthetic · Comparison",
+      "text": "On the simulated validation set, a linear classifier using Reed features achieved 84% top-1 accuracy, a 5% relative gain over Moss (80%), matching the performance of the supervised baseline."
+    },
+    {
+      "id": 4,
+      "page": 2,
+      "kind": "passage",
+      "label": "Synthetic · Scope",
+      "text": "At the same computational budget, Reed generally outperforms Pine on simulated audio. No recordings from real forests were evaluated."
+    }
+  ]
+}
