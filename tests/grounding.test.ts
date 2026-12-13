@@ -108,3 +108,14 @@ test('captions and canvas use the same interval boundaries', () => {
   assert.equal(caption(copy, 0.99), rows.at(-1)!.text);
   assert.ok(toSrt(s).includes('00:00:07,000 --> 00:00:14,000'));
 });
+
+test('surface unsupported token position and exaggerated factors', () => {
+  const a = { kind: 'passage' } as const;
+  assert.ok(
+    find(a, 'Add a classification token to the sequence.', '在序列末尾加一个分类标记。').includes(
+      'position',
+    ),
+  );
+  assert.ok(find(a, 'The speedup is between 10 and 50 times.', '百倍加速').includes('written-ratio'));
+  assert.ok(find(a, 'Other et al. propose a method.', 'Here is a method.').includes('attribution'));
+});

@@ -163,3 +163,13 @@ test('named scenes bind to pinned passages independent of property order', () =>
   assert.throws(() => compilePlan(req, { ...reply, scene1: { ...line, slot: 2 } }));
   assert.match(makePrompt(req).system, /"scene4":/);
 });
+
+test('only recover missing scene separators on a new line and disclose it', () => {
+  const usage = { ms: 1, provider: 'test', model: 'test', separatorsRestored: false };
+  const s = '{"scene1":{"title":"x"}\n"scene2":{"title":"y"}}';
+  assert.throws(() => modelObject(s));
+  assert.deepEqual(modelObject(s, usage), { scene1: { title: 'x' }, scene2: { title: 'y' } });
+  assert.equal(usage.separatorsRestored, true);
+  assert.throws(() => modelObject(s.replace('"scene2"', '"narration"'), usage));
+  assert.throws(() => modelObject(s.replace('"x"', '"x","junk"'), usage));
+});

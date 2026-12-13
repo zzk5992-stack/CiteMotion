@@ -46,6 +46,7 @@ for (const id of cohort) {
     item.draftMs = a.usage.ms;
     item.inputTokens = a.usage.inputTokens;
     item.outputTokens = a.usage.outputTokens;
+    item.separatorsRestored = a.usage.separatorsRestored ?? false;
     item.checks = activity(a.story);
     item.flags = audit(a.story).map((x) => x.code);
     await writeFile(join(out, id + '.private.json'), JSON.stringify(a, null, 2));

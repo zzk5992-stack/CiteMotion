@@ -389,6 +389,29 @@ export function auditScene(scene: Scene, source: Evidence | undefined, index = 0
     source.kind === 'passage'
   )
     issue('hedge', 'The source expresses uncertainty.', '原文有不确定性措辞，请核对。', 'review');
+  if (
+    source.kind === 'passage' &&
+    ((/(?:末尾|最后一个位置|序列尾|at the end of|append(?:s|ed|ing)?\b)/.test(spoken) &&
+      !/append|end of (?:a|the) sequence|last (?:token|position)|末尾|最后一个位置/.test(s)) ||
+      (/(?:前置|开头|首位|prepend(?:s|ed|ing)?\b)/.test(spoken) &&
+        !/prepend|beginning|first (?:token|position)|开头|首位|前置/.test(s)))
+  )
+    issue(
+      'position',
+      'Check the claimed position. The passage does not specify it.',
+      '请检查插入位置，所选原文没有给出这个位置。',
+      'review',
+    );
+  if (
+    source.kind === 'passage' &&
+    /\bet al[.]|\b(?:19|20)\d{2}\b.{0,20}(?:propos|introduc)|等人提出/.test(s)
+  )
+    issue(
+      'attribution',
+      'Check authorship. This excerpt may describe another paper.',
+      '请核对方法的作者，该段可能在介绍其他论文。',
+      'review',
+    );
   checkArt(scene.art, source.text, issue);
   return issues;
 }

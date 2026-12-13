@@ -51,6 +51,7 @@ export type ModelUse = {
   ms: number;
   inputTokens?: number;
   outputTokens?: number;
+  separatorsRestored?: boolean;
 };
 export type PlanResult = { story: Story; usage: ModelUse };
 export type ReviewNote = { scene: number; detail: string; severity: 'issue' | 'check' };
@@ -129,13 +130,28 @@ export function screenReview(story: Story, notes: ReviewNote[]) {
   });
   return { notes: kept, discarded: notes.length - kept.length };
 }
-export function modelObject(raw: string): unknown {
+export function modelObject(raw: string, usage?: ModelUse): unknown {
   // Permit a single fenced JSON response. Do not extract executable snippets or accept multiple objects.
   const start = raw.trim().replace(/^<think>[\s\S]*?<\/think>\s*/i, '');
   const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(start);
+  const json = fenced ? fenced[1] : start.replace(/(})\x60{1,3}$/, '$1');
   try {
-    return JSON.parse(fenced ? fenced[1] : start.replace(/(})\x60{1,3}$/, '$1'));
+    return JSON.parse(json);
   } catch {
+    // Some smaller generators omit commas after whole scene objects on separate lines.
+    // Only insert that punctuation between complete scene fields. Never edit a spoken string.
+    const separated = json.replace(/}([ \t]*\r?\n\s*)"scene([2-4])"\s*:\s*{/g, '},$1"scene$2":{');
+    if (usage && separated !== json) {
+      try {
+        const item = JSON.parse(separated);
+        if (item && typeof item === 'object' && 'scene1' in item && 'scene2' in item) {
+          usage.separatorsRestored = true;
+          return item;
+        }
+      } catch {
+        /* reject everything else */
+      }
+    }
     throw new Error('Expected one JSON object. / 模型没有返回单个 JSON 对象。');
   }
 }

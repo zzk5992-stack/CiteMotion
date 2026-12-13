@@ -187,7 +187,7 @@ async function invoke(
   };
   let obj: unknown;
   try {
-    obj = modelObject(answer);
+    obj = modelObject(answer, usage);
   } catch {
     throw new PublicError(
       'Invalid model JSON. Try a different model. / 返回内容不符合 JSON 格式，请换模型或调整输入。',
