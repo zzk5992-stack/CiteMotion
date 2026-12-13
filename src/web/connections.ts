@@ -48,9 +48,12 @@ export function config(s: ModelState, parent?: ModelState): Connection {
     throw new Error(tr('Provide a key or set the environment variable.', '请输入密钥或设置环境变量。'));
   return c;
 }
-export function modelPanel(s: ModelState, parent?: ModelState) {
-  const role = parent ? 'review' : 'author',
-    mode = s.mode;
+export function modelPanel(
+  s: ModelState,
+  parent?: ModelState,
+  role: 'author' | 'review' | 'rewrite' = parent ? 'review' : 'author',
+) {
+  const mode = s.mode;
   const same = parent && providerIds.some((id) => id === parent.mode);
   if (parent && (mode === 'basic' || (!same && mode === 'same'))) s.mode = same ? 'same' : 'paste';
   const active = s.mode === 'same' ? parent! : s;
@@ -97,7 +100,7 @@ export function modelPanel(s: ModelState, parent?: ModelState) {
     inner = `${fields}<div class="connect-meta"><span>${id === 'mlx' ? tr('Offline · Apple Silicon', '离线 · Apple 芯片') : s.mode === 'same' ? esc(provider.name + ' ' + active.model) : outside(provider.docs, tr('Provider docs', '官方文档'))}</span><button class="link" data-connect="test">${tr('Test connection', '测试连接')}</button></div>
     ${provider.keyVar && s.mode !== 'same' ? `<div class="key-foot">${icon('lock', 13)} ${tr('In this tab only', '仅当前标签内存')}<button data-connect="clear" class="link">${tr('Clear key', '清除密钥')}</button></div>` : ''}`;
   }
-  return `<div data-model="${role}" class="model-panel"><label>${parent ? tr('Review model', '复核模型') : tr('Narration & storyboard', '讲解与分镜')}<select name="provider">${options.join('')}</select></label>${inner}
+  return `<div data-model="${role}" class="model-panel"><label>${role === 'rewrite' ? tr('Model for this scene', '单镜改写模型') : parent ? tr('Review model', '复核模型') : tr('Narration & storyboard', '讲解与分镜')}<select name="provider">${options.join('')}</select></label>${inner}
  ${!local ? `<button class="setup-link" data-connect="setup">${icon('sliders', 15)} ${tr('Connect your API or local model', '接入外部 API 或本地模型')} ${icon('right', 14)}</button>` : ''}</div>`;
 }
 export function bindModel(box: HTMLElement, state: ModelState, update: () => void, test: () => void) {

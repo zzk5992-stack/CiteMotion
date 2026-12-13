@@ -21,6 +21,12 @@ import {
   type RequestPlan,
   type ReviewResult,
 } from '../core/planner.ts';
+import {
+  rewritePrompt,
+  wordingSchema,
+  type RewriteRequest,
+  type RewriteResult,
+} from '../core/rewrite.ts';
 import type { Story } from '../core/story.ts';
 import { installed, python } from './bridge.ts';
 import { checkedBase, PublicError, transport, type Transport } from './transport.ts';
@@ -226,4 +232,18 @@ export async function review(
   if (!checked.success || checked.data.notes.some((n) => n.scene > story.scenes.length))
     throw new PublicError('Invalid review. / 模型复核结果无效。');
   return { ...screenReview(story, checked.data.notes), usage };
+}
+
+export async function rewrite(
+  c: Connection,
+  input: RewriteRequest,
+  controls: Controls = {},
+): Promise<RewriteResult> {
+  const { obj, usage } = await invoke(c, rewritePrompt(input), 1800, controls);
+  const result = wordingSchema.safeParse(obj);
+  if (!result.success)
+    throw new PublicError(
+      'Invalid scene response. Expected just a title and narration. / 单镜回复格式无效，只需标题与讲解。',
+    );
+  return { words: result.data, usage };
 }

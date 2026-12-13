@@ -10,6 +10,7 @@ import { el, esc, icon, lang, tr, modal, option, on, outside, toast } from './ui
 import { type Context } from './drafting.ts';
 import type { Player } from './player.ts';
 import { failure } from './jobs.ts';
+import { rewriteDialog } from './rewrite.ts';
 
 export function editPanel(box: HTMLElement, ctx: Context, player: Player, refresh: () => void) {
   const { ws } = ctx;
@@ -24,7 +25,7 @@ export function editPanel(box: HTMLElement, ctx: Context, player: Player, refres
  <div class="palette">${tones.map((key) => `<button style="--tone:${palettes[key].mid};--ink:${palettes[key].a}" title="${key}" aria-label="${key}" aria-pressed="${s.palette === key}" data-tone="${key}"></button>`).join('')}</div></div>
  <label>${tr('On-screen heading', '画面标题')}<input name="heading" maxlength="86" value="${esc(scene.title)}" required></label>
  <label>${tr('Narration & captions', '讲解与字幕')}<textarea name="narration" rows="4" maxlength="320" required>${esc(scene.narration)}</textarea></label>
- <div class="row-between narrow">${suggestion ? `<button class="link" data-suggest>${tr('Suggest a data sentence', '预览数据表述')}</button>` : ''}<span class="grow"></span><span id="chars" class="mono muted"></span></div>
+ <div class="row-between narrow wrap"><button class="link" data-rewrite>${icon('pen', 13)} ${tr('Rewrite scene', '单镜改写')}</button>${suggestion ? `<button class="link" data-suggest>${tr('Suggest a data sentence', '预览数据表述')}</button>` : ''}<span class="grow"></span><span id="chars" class="mono muted"></span></div>
  <div class="pair row edit-params">
  <label>${tr('Visual', '画面')}<select name="visual">${opts.items.map((v, j) => option(String(j), describeArt(v, lang), String(opts.selected))).join('')}</select></label>
  <label>${tr('Seconds', '时长（秒）')}<input type="number" name="seconds" step="0.1" min="1.5" max="35" value="${Number(scene.seconds.toFixed(2))}"></label></div>
@@ -42,6 +43,7 @@ export function editPanel(box: HTMLElement, ctx: Context, player: Player, refres
  <button data-remove class="bordered tiny" ${s.scenes.length <= 1 ? 'disabled' : ''}>${tr('Remove', '移除')}</button></div>
  </details>`;
   bindRegion(box, ctx);
+  on(box, '[data-rewrite]', () => rewriteDialog(ctx));
   const notify = () => {
     const list = audit(s).filter((x) => x.scene === i || x.scene === -1);
     el('#chars', box).textContent = scene.narration.length + ' / 320';

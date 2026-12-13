@@ -19,6 +19,7 @@ export class Workspace {
   previous: Revision[] = [];
   author: ModelState = blank();
   critic: ModelState = blank();
+  rewriter: ModelState = blank();
   index = 0;
   private audio?: Recording;
   frames = new Map<string, import('../core/figures.ts').PageImage>();
@@ -96,5 +97,6 @@ export class Workspace {
   closeModels() {
     this.author.key = '';
     this.critic.key = '';
+    this.rewriter.key = '';
   }
 }

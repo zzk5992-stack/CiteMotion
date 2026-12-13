@@ -1,3 +1,4 @@
+import { wordingSchema, type RewriteRequest, type RewriteResult } from '../core/rewrite.ts';
 import type { Availability, Connection } from '../core/providers.ts';
 import { destination } from '../core/providers.ts';
 import type { RequestPlan, PlanResult, ReviewResult, ModelUse } from '../core/planner.ts';
@@ -60,6 +61,14 @@ export async function askModel(
 ): Promise<PlanResult> {
   const result = await (await call('generate', { ...settings(c), plan }, signal)).json();
   return { story: parseStory(result.story), usage: result.usage };
+}
+export async function rewriteScene(
+  c: Connection,
+  input: RewriteRequest,
+  signal?: AbortSignal,
+): Promise<RewriteResult> {
+  const result = await (await call('rewrite', { ...settings(c), input }, signal)).json();
+  return { words: wordingSchema.parse(result.words), usage: result.usage };
 }
 export async function proofread(
   c: Connection,

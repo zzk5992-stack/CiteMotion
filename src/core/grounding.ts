@@ -256,6 +256,71 @@ export function checkArt(art: Art, source: string, issue: Warn) {
         issue('focus', 'Focus text is missing from the source.', '高亮内容不在该段原文中。');
   }
 }
+// Two narrow patterns that can tempt a writer into a stronger claim.
+// A second result in the same excerpt can have a different baseline.
+export function comparisonLimit(s: string) {
+  if (
+    /\bmatch(?:es|ing|ed)? (?:the )?(?:performance|accuracy|score|results?) (?:of|achieved by)\b|\bon (?:a )?par with\b|\bperforms? comparably to\b|持平|表现相当|性能相当/i.test(
+      s,
+    )
+  )
+    return 'tie';
+  if (
+    /\b(?:works?|performs?|worked|performed) well\b.{0,55}\bcompared (?:with|to)\b|(?:对比|相比|比较).{0,28}表现良好/i.test(
+      s,
+    )
+  )
+    return 'positive';
+}
+function compareWording(source: string, scene: Scene, issue: Warn) {
+  const limit = comparisonLimit(source);
+  if (!limit) return;
+  if (limit === 'tie') {
+    const gain =
+      /(\d+(?:\.\d+)?%) relative (?:gain|improvement|increase|reduction) (?:over|against|from|versus)\b/.exec(
+        source,
+      );
+    const words = normalize(scene.title + ' ' + scene.narration);
+    if (
+      gain &&
+      numberTokens(words).includes(gain[1]) &&
+      !/\bover\b|\bagainst\b|relative to|versus|\bvs\.?\s|compared (?:to|with)|相较|相比|相对(?:于|以往|此前|先前|基线|之前)|[比较].{1,25}(?:提升|提高|增长|降低|增加|进步|减少)/.test(
+        words,
+      )
+    )
+      issue(
+        'gain-baseline',
+        'Name the baseline for the relative gain. Another comparison in the excerpt is a tie.',
+        '请说明相对变化以谁为基线。原文另有一组持平的比较。',
+        'review',
+      );
+  }
+  const stronger =
+    /\b(?:outperform(?:s|ed|ing)?|beats?|surpass(?:es|ed|ing)?|better than|superior to|exceeds?)\b|优于|超越|胜过|超过了|击败|更胜一筹/;
+  const claims = [scene.title, scene.narration]
+    .flatMap((v) => normalize(v).split(/(?<=[.!?。！？])\s*(?!\d)/))
+    .filter((v) => stronger.test(v) && !source.includes(v));
+  if (!claims.length) return;
+  const ambiguous =
+    stronger.test(source) ||
+    /improv|higher|faster|lower|better|gains? over|提升|进步|提高|改善|更好/.test(source);
+  const hedged = claims.every((v) =>
+    /[?？]|\b(?:not|never|doesn['’]t|cannot|can't|unclear|whether|might|could)\b|不代表|不意味|并非|尚未|不能|无法|没有|未必|是否|能否|没有证据|不一定|不优于/.test(
+      v,
+    ),
+  );
+  issue(
+    'comparison-strength',
+    limit === 'tie'
+      ? 'Matching performance does not show a win. Check the comparator in both the heading and the narration.'
+      : 'Doing well in a comparison does not establish superiority. Verify the heading and narration.',
+    limit === 'tie'
+      ? '“表现相当”不能直接改成“胜出”。请分别核对标题和讲解的比较对象。'
+      : '“比较中表现良好”不足以说明“优于其他方法”。请同时核对标题和讲解。',
+    ambiguous || hedged ? 'review' : 'block',
+  );
+}
+
 export function auditScene(scene: Scene, source: Evidence | undefined, index = 0): Finding[] {
   const issues: Finding[] = [];
   const issue: Warn = (code, en, zh, level = 'block') => {
@@ -299,6 +364,7 @@ export function auditScene(scene: Scene, source: Evidence | undefined, index = 0
       break;
     }
   }
+  if (source.kind === 'passage') compareWording(s, scene, issue);
   // A score difference at fixed compute cannot establish a cost saving.
   const sameBudget =
     /(?:same|equal|fixed|matched|identical|constant) (?:comput(?:ational|ation|e) |training |inference |time )?(?:budget|cost|compute|flops|resources)|(?:同等|相同|相等|固定|一样)(?:的)?(?:计算|算力|时间|训练|推理)?(?:预算|成本|开销|计算量|算力)|(?:计算预算|计算开销|计算量|计算成本|算力)(?:相同|一致|固定|相等|不变)/;
@@ -352,6 +418,29 @@ export function auditScene(scene: Scene, source: Evidence | undefined, index = 0
     }
   }
   if (source.kind === 'passage') {
+    // A score obtained with a probe is not necessarily the accuracy of the encoder itself.
+    const probe =
+      /\blinear (?:probe|probing|classifiers?|evaluation|eval|readout|heads?)\b|(?<!非)线性(?:分类器|探针|评估|评测|读出|分类头)/;
+    if (probe.test(s) && tokens.some((v) => v.endsWith('%')) && !probe.test(spoken))
+      issue(
+        'linear-evaluation',
+        'Keep the linear evaluation setup with the score. Identify the classifier or probe.',
+        '报告这个分数时请说明使用线性分类器或线性评估。',
+        'review',
+      );
+    const splits = [
+      /\btest[- ](?:set|split|data|accuracy|error|samples?|images?|examples?|performance|scores?)\b|测试(?:集|划分|样本|数据)/,
+      /\b(?:validation|val|dev)[- ](?:set|split|data|accuracy|error|samples?|images?|examples?|performance|scores?)\b|(?:验证|开发)(?:集|划分|样本|数据)/,
+      /\btrain(?:ing)?[- ](?:set|split|data|samples?|images?|examples?)\b|训练(?:集|划分|样本|数据)/,
+    ];
+    if (splits.some((pattern) => pattern.test(spoken) && !pattern.test(s))) {
+      issue(
+        'added-split',
+        'Check the dataset split. The cited excerpt does not explicitly name the added split.',
+        '请核实新增的训练集、验证集或测试集说法，选段未明确提及该划分。',
+        'review',
+      );
+    }
     const labels = [
       'imagenet',
       'cifar',

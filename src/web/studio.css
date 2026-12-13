@@ -1006,3 +1006,113 @@ dialog.figure-dialog[open] {
 .focus-mode input {
   accent-color: var(--accent);
 }
+
+.shot-source {
+  padding: 13px 16px;
+  background: #eff5ec;
+  color: #294638;
+  border-radius: 13px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.shot-source p {
+  line-height: 1.6;
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+.shot-compare {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 14px;
+  margin: 16px 0;
+}
+.shot-compare > div {
+  min-width: 0;
+  padding: 14px;
+  background: white;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.shot-compare > div:last-child {
+  border-color: #9cbe8c;
+}
+.shot-compare h3,
+.shot-compare p,
+.shot-compare label + label {
+  margin-bottom: 9px;
+}
+.shot-compare p,
+.shot-compare label + label {
+  margin-top: 8px;
+}
+.shot-compare textarea {
+  line-height: 1.6;
+}
+.rewrite-view[open] {
+  display: flex;
+  flex-direction: column;
+}
+.shot-body {
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 3px;
+  margin: -3px;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.shot-body .toggle-line {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.rewrite-view [data-timing] {
+  border-top: 1px solid var(--edge);
+  padding-top: 9px;
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.rewrite-view .modal-actions {
+  margin-top: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .shot-compare {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .rewrite-view .modal-actions {
+    gap: 6px;
+  }
+  .rewrite-view .modal-actions button {
+    padding: 9px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .rewrite-view .modal-actions button {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  .rewrite-view .modal-title h2 {
+    font-size: 18px;
+  }
+  .rewrite-view .modal-actions .grow {
+    display: none;
+  }
+  .rewrite-view .modal-actions {
+    justify-content: space-between;
+  }
+}
+
+.saved-takes,
+.shot-body .take-label {
+  margin-top: 14px;
+}
+.shot-body .take-label select {
+  max-width: 100%;
+  min-width: 0;
+}

@@ -180,3 +180,60 @@ test('a stronger result at equal compute does not establish a cost saving', () =
     0,
   );
 });
+
+test('a neutral comparison or a tie does not establish superiority in a heading or narration', () => {
+  const check = (text: string, title: string, narration = 'Study results') =>
+    auditScene({ ...shot, art: { kind: 'passage' }, title, narration }, { ...source, text }).filter(
+      (f) => f.code === 'comparison-strength',
+    );
+  const matched = 'The new encoder matches the performance of the baseline.';
+  const neutral = 'The optimizer works well in practice when compared to other methods.';
+  for (const [excerpt, heading, line] of [
+    [matched, 'Encoder outperforms the baseline', 'Their performance is similar.'],
+    [matched, '测试结果', '新编码器超越了基线。'],
+    [neutral, '优化器优于其他方法', '优化器在实践中表现良好。'],
+    ['两种方法性能持平。', 'Which system?', 'One model beats the other.'],
+  ])
+    assert.equal(check(excerpt, heading, line)[0]?.level, 'block');
+  assert.equal(check(matched, 'Did it outperform the baseline?')[0]?.level, 'review');
+  assert.equal(check(neutral, '不能断言优于其他方法')[0]?.level, 'review');
+  const mixed = 'It improves on earlier systems, matching the performance of a supervised baseline.';
+  assert.equal(check(mixed, 'Self-supervision beats the supervised model')[0]?.level, 'review');
+  assert.deepEqual(check(matched, '性能持平'), []);
+  assert.deepEqual(check(neutral, '实践中的表现', '实验比较中表现良好。'), []);
+  assert.deepEqual(check('The model outperforms A on one test.', 'Model beats A'), []);
+  assert.deepEqual(check('The study uses matched pairs.', 'Matching beats sampling'), []);
+});
+
+test('keep the evaluated classifier and verify an added dataset split separately', () => {
+  const probe = 'A linear classifier on frozen features has 74% accuracy.';
+  const check = (source: string, narration: string) => find({ kind: 'passage' }, source, narration);
+  const issues = check(probe, '模型在测试集上准确率达到74%。');
+  assert.ok(issues.includes('linear-evaluation'));
+  assert.ok(issues.includes('added-split'));
+  assert.deepEqual(check(probe, '使用这些特征的线性分类器取得74%的准确率。'), []);
+  assert.ok(
+    check('The linear probe reaches 40%.', 'The model reaches 40%.').includes('linear-evaluation'),
+  );
+  assert.ok(check(probe, 'A linear probe has 74% validation accuracy.').includes('added-split'));
+  assert.deepEqual(check('Accuracy is 74% on the validation set.', '在验证集上准确率为74%。'), []);
+  assert.ok(
+    check('Accuracy is 74% on the validation set.', 'Test set accuracy is 74%.').includes('added-split'),
+  );
+  assert.deepEqual(check('A nonlinear classifier has 74% accuracy.', 'Accuracy is 74%.'), []);
+  assert.deepEqual(check(probe, 'Which features do we keep frozen?'), []);
+  assert.deepEqual(
+    check('The paper discusses linear classifiers.', 'A linear classifier is discussed.'),
+    [],
+  );
+});
+
+test('a gain against one system cannot be left floating next to a tie with another', () => {
+  const s = 'The score is 90%, a 5% relative gain over prior models, matching the performance of Atlas.';
+  const codes = (line: string) => find({ kind: 'passage' }, s, line);
+  assert.ok(codes('准确率90%，相对提升5%，与 Atlas 持平。').includes('gain-baseline'));
+  assert.ok(codes('A relative gain of 5%, on par with Atlas.').includes('gain-baseline'));
+  assert.ok(!codes('比以往模型相对提升5%，与 Atlas 持平。').includes('gain-baseline'));
+  assert.ok(!codes('The score is 90%, on par with Atlas.').includes('gain-baseline'));
+  assert.ok(!codes('This is a relative gain of 5% over earlier models.').includes('gain-baseline'));
+});

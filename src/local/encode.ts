@@ -1,7 +1,8 @@
 import { requirePages, type Frames } from '../core/figures.ts';
 import { join, dirname, resolve, extname } from 'node:path';
 import { access, copyFile, constants, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 import { paintFrame, type Layout } from '../renderer/frame.ts';
 import { newCanvas } from './canvas.ts';
 import { root } from './bridge.ts';
@@ -52,10 +53,20 @@ export async function encode(input: Story, opt: EncodeOptions) {
     throw new Error('File already exists. Choose another output name.');
   const temp = await mkdtemp(join(folder, '.citemotion-'));
   try {
+    const ffmpeg = process.env.FFMPEG || 'ffmpeg';
     let story = input;
     const bundled = sampleTrack(input);
     let sound = voice === 'auto' && bundled ? join(root, 'public', bundled) : undefined;
     if (voice === 'local' || typeof voice === 'object') {
+      // Avoid paying for a speech job when this machine cannot encode the resulting film.
+      signal?.throwIfAborted();
+      const probe = await promisify(execFile)(ffmpeg, ['-hide_banner', '-encoders'], {
+        signal,
+        timeout: 10000,
+      }).catch(() => undefined);
+      signal?.throwIfAborted();
+      if (!probe || !/\slibx264\s/.test(probe.stdout) || !/\saac\s/.test(probe.stdout))
+        throw new Error('FFmpeg with libx264 and AAC is required. No speech job started.');
       const spoken = await narrate(input, typeof voice === 'object' ? voice : opt.speaker, signal);
       story = spoken.story;
       sound = join(temp, 'track.wav');
@@ -99,7 +110,7 @@ export async function encode(input: Story, opt: EncodeOptions) {
       '+faststart',
       file,
     ];
-    const proc = spawn(process.env.FFMPEG || 'ffmpeg', args, {
+    const proc = spawn(ffmpeg, args, {
       stdio: ['pipe', 'ignore', 'pipe'],
       signal,
     });

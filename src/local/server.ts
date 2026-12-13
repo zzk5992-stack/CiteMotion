@@ -9,7 +9,8 @@ import { arxivId, storySchema } from '../core/story.ts';
 import { maxBytes, checkPdf } from '../core/extract.ts';
 import { planSchema } from '../core/planner.ts';
 import { connectionSchema, destination } from '../core/providers.ts';
-import { availability, generate, review, testConnection } from './providers.ts';
+import { rewriteSchema } from '../core/rewrite.ts';
+import { availability, generate, review, rewrite, testConnection } from './providers.ts';
 import { PublicError, transport } from './transport.ts';
 import { speechRequest } from '../core/speech.ts';
 import { apiNarration } from './remote-speech.ts';
@@ -20,6 +21,7 @@ const job = { connection: connectionSchema, approvedDestination: z.string().min(
 const task = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('test'), ...job }),
   z.strictObject({ action: z.literal('generate'), ...job, plan: planSchema }),
+  z.strictObject({ action: z.literal('rewrite'), ...job, input: rewriteSchema }),
   z.strictObject({ action: z.literal('review'), ...job, story: storySchema }),
   z.strictObject({
     action: z.literal('speech'),
@@ -225,6 +227,8 @@ export async function serve(port = 7860, folder = join(root, 'dist')) {
             return finish(res, 200, await testConnection(data.connection, { signal }));
           case 'generate':
             return finish(res, 200, await generate(data.connection, data.plan, { signal }));
+          case 'rewrite':
+            return finish(res, 200, await rewrite(data.connection, data.input, { signal }));
           case 'review':
             return finish(res, 200, await review(data.connection, data.story, { signal }));
         }

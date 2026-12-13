@@ -1,4 +1,5 @@
-import { readFile, writeFile, stat } from 'node:fs/promises';
+import { lstat, readFile, writeFile, stat } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseStory, paperSchema, language, type Story } from '../core/story.ts';
 import { extractive, activity, makePrompt, planSchema, reviewPrompt } from '../core/planner.ts';
@@ -6,7 +7,8 @@ import { fromText, readPdf, maxBytes, parseArxiv } from '../core/extract.ts';
 import { audit } from '../core/grounding.ts';
 import { toSrt, duration } from '../core/time.ts';
 import { connectionSchema, destination } from '../core/providers.ts';
-import { generate, review, testConnection } from './providers.ts';
+import { proposeChange, rewriteInput, rewriteModes, rewritePrompt } from '../core/rewrite.ts';
+import { generate, review, rewrite, testConnection } from './providers.ts';
 import { serve, arxivPdf } from './server.ts';
 
 const usage = `CiteMotion · local research shorts
@@ -19,6 +21,8 @@ const usage = `CiteMotion · local research shorts
   npm run cli -- draft NOTES.txt --lang zh --out out/notes.story.json
   npm run cli -- draft PAPER.pdf --angle method --picks 2,5,8 --prompt
   npm run cli -- draft PAPER.pdf --provider openai --model MODEL --send --out draft.json
+  npm run cli -- rewrite draft.json --scene 2 --mode evidence --prompt
+  npm run cli -- rewrite draft.json --scene 2 --mode shorten --provider mlx --send --out next.json
   npm run cli -- review draft.json --provider ollama --model MODEL --send
   npm run cli -- test --provider compatible --base http://127.0.0.1:11434/v1 --model MODEL --send
   npm run cli -- check examples/en/social.json
@@ -28,11 +32,30 @@ const usage = `CiteMotion · local research shorts
   npm run cli -- render examples/en/social.json --out short.mp4 --short 720 --fps 30
 Input types: PDF, text, paper JSON or arxiv:ID. An arXiv ID requests that PDF from arxiv.org.
 Draft defaults: source excerpts, --angle overview, --lang en. Models require --provider and --send.
+Rewrite one scene: --scene NUMBER (from 1), --mode evidence|explain|shorten, optional --keep-timing.
+Only explain and shorten send this scene's current wording alongside its excerpt.
 Keys come from the environment. Never put secrets on the command line.
 Render: FFmpeg required. --landscape, --voice auto|none|local|api, --speaker 0|1|2,
 --short 360|540|720|1080, --fps 24|30|60, --srt FILE and --timed FILE are optional.
 For --voice api set --speech-model and --speech-voice, CITEMOTION_SPEECH_BASE_URL and --send.
 Outputs never overwrite existing files. Use --help to see this message.`;
+
+// Fail before requesting paid work when a destination is already occupied.
+// The later exclusive writes are still necessary if another process creates a file in between.
+async function checkOutputs(paths: (string | undefined)[]) {
+  const targets = paths.filter((q): q is string => q !== undefined).map((p) => resolve(p));
+  if (new Set(targets).size !== targets.length)
+    throw new Error('Use distinct filenames for all outputs.');
+  for (const path of targets) {
+    try {
+      await lstat(path);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') continue;
+      throw err;
+    }
+    throw new Error('File already exists. Choose a new output name.');
+  }
+}
 
 async function main() {
   const {
@@ -52,6 +75,9 @@ async function main() {
       lang: { type: 'string' },
       angle: { type: 'string' },
       picks: { type: 'string' },
+      scene: { type: 'string' },
+      mode: { type: 'string' },
+      'keep-timing': { type: 'boolean' },
       title: { type: 'string' },
       time: { type: 'string' },
       fps: { type: 'string' },
@@ -73,10 +99,19 @@ async function main() {
     return;
   }
   if (extra.length) throw new Error('Unexpected argument. Quote file names containing spaces.');
+  if (v.prompt && !['draft', 'review', 'rewrite'].includes(cmd))
+    throw new Error('Use --prompt only for draft, review or rewrite.');
+  if ((v.scene !== undefined || v.mode !== undefined || v['keep-timing']) && cmd !== 'rewrite')
+    throw new Error('Use --scene, --mode and --keep-timing only with rewrite.');
   if ((v.figures || v.sheet) && cmd !== 'inspect')
     throw new Error('Use --figures and --sheet on inspect.');
   if (v.sheet && (!v.figures || !v.sheet.toLowerCase().endsWith('.png')))
     throw new Error('Use --figures and a PNG filename with --sheet');
+  if (['draft', 'inspect', 'review', 'rewrite', 'render'].includes(cmd))
+    await checkOutputs([
+      v.out,
+      ...(cmd === 'render' ? [v.srt, v.timed] : cmd === 'inspect' ? [v.sheet] : []),
+    ]);
   if (cmd === 'serve') {
     const { origin } = await serve(Number(v.port ?? process.env.PORT ?? 7860));
     console.log('CiteMotion Studio · ' + origin + '/');
@@ -212,6 +247,27 @@ async function main() {
     }
     case 'srt':
       return write(toSrt(story));
+    case 'rewrite': {
+      if (
+        !v.scene ||
+        !/^[1-8]$/.test(v.scene) ||
+        v.picks !== undefined ||
+        v.angle !== undefined ||
+        v.lang !== undefined ||
+        v.title !== undefined
+      )
+        throw new Error('Use rewrite FILE --scene NUMBER to edit one scene in the current language.');
+      const mode = rewriteModes.find((m) => m === (v.mode ?? 'evidence'));
+      if (!mode) throw new Error('Choose --mode evidence, explain or shorten.');
+      const index = Number(v.scene) - 1;
+      const input = rewriteInput(story, index, mode);
+      if (v.prompt) return json(rewritePrompt(input));
+      const result = await rewrite(connection(), input);
+      const { next, findings } = proposeChange(story, index, result.words, v['keep-timing']);
+      console.error(JSON.stringify({ scene: index + 1, mode, usage: result.usage, findings }));
+      if (findings.some((f) => f.level === 'block')) process.exitCode = 2;
+      return json(next);
+    }
     case 'review': {
       if (v.prompt) return json(reviewPrompt(story));
       return json(await review(connection(), story));

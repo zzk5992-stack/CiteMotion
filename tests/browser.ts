@@ -51,6 +51,12 @@ const mock = createServer(async (req, res) => {
       scene1: { title: 'Past and future', narration: 'Observe 3.2 seconds and predict 4.8 seconds.' },
       scene2: { title: 'Error', narration: 'Cedar has a mean error of 1.21 m.' },
     };
+  } else if (input.includes('"mode":"evidence"')) {
+    mockCalls.push('rewrite');
+    assert.doesNotMatch(input, /PRIVATE|Toy test|Past and future|Cedar|Predicting a turn/);
+    assert.match(input, /3.2 seconds/);
+    assert.equal(payload.model, 'separate-rewriter');
+    answer = { title: 'Time spans', narration: 'Watch for 3.2 seconds. Predict the next 4.8 seconds.' };
   } else if (input.includes('mechanicalChecks')) {
     mockCalls.push('review');
     const p = JSON.parse(input);
@@ -289,6 +295,48 @@ async function staticSite() {
   const figure = parseStory(JSON.parse(await readFile(json, 'utf8'))).scenes[0].art;
   assert.ok(figure.kind === 'figure');
   assert.deepEqual(figure.focus, { x: 0.55, y: 0.5, zoom: 2.4, mode: 'highlight' });
+  await click('[data-rewrite]');
+  assert.equal(await l('dialog [name=provider]').inputValue(), 'paste');
+  assert.equal(await page.locator('dialog input[type=password]').count(), 0);
+  await click('[data-run-rewrite]');
+  const exposed = await l('dialog .payload').textContent();
+  assert.match(exposed!, /synthetic crossing/);
+  assert.doesNotMatch(exposed!, /Cedar|Spruce|toy street|0.55|highlight/);
+  await l('[name=reply]').fill(
+    JSON.stringify({ title: 'A proposal', narration: 'The result is 31%.', art: 'hidden' }),
+  );
+  await click('[data-paste]');
+  assert.match(await l('dialog [role=alert]').innerText(), /title/);
+  await l('[name=reply]').fill(JSON.stringify({ title: 'A proposal', narration: 'The result is 31%.' }));
+  await click('[data-paste]');
+  assert.ok(await l('[data-apply-rewrite]').isDisabled());
+  assert.match(await l('[data-rewrite-check]').innerText(), /31%/);
+  await l('[name=new-narration]').fill('These paths illustrate a crossing. No model was trained.');
+  await click('[name=keep-timing]');
+  await click('[data-again]');
+  await l('[name=rewrite-mode]').selectOption('shorten');
+  await click('[data-run-rewrite]');
+  const secondPrompt = await l('dialog .payload').textContent();
+  assert.doesNotMatch(secondPrompt!, /A proposal|Cedar|Spruce/);
+  assert.match(secondPrompt!, /current/);
+  await l('[name=reply]').fill(
+    JSON.stringify({ title: 'Second take', narration: 'The paths are synthetic.' }),
+  );
+  await click('[data-paste]');
+  assert.equal(await l('[name=new-title]').inputValue(), 'Second take');
+  await click('dialog [data-dismiss]');
+  await click('[data-rewrite]');
+  await click('[data-saved-takes]');
+  await l('[data-select-take]').selectOption('1');
+  assert.equal(await l('[name=new-title]').inputValue(), 'A proposal');
+  assert.ok(await l('[name=keep-timing]').isChecked());
+  assert.ok(await l('[data-apply-rewrite]').isEnabled());
+  await click('[data-apply-rewrite]');
+  assert.equal(await l('[name=heading]').inputValue(), 'A proposal');
+  const changed = parseStory(JSON.parse(await readFile(await download(page, '[data-json]'), 'utf8')));
+  assert.deepEqual(changed.scenes[0].art, figure);
+  assert.equal(changed.scenes[0].seconds, guessed.scenes[0].seconds);
+  assert.deepEqual(changed.scenes.slice(1), guessed.scenes.slice(1));
   await click('[data-panel=export]');
   await offline(page, 'figures');
   const png = await download(page, '[data-poster]');
@@ -380,7 +428,7 @@ async function studio() {
   await l(a + '[name=key]').fill(fakeKey);
   await c(a + '[data-connect=test]');
   await c('[data-stop]');
-  assert.deepEqual(mockCalls, []);
+  assert.equal(mockCalls.length, 0);
   await c(a + '[data-connect=test]');
   await c('[data-approve]');
   await idle(p);
@@ -422,6 +470,40 @@ async function studio() {
     !(await p.evaluate((k) => JSON.stringify([localStorage, sessionStorage]).includes(k), fakeKey)),
   );
   assert.deepEqual(mockCalls, ['test', 'draft', 'draft', 'review', 'speech', 'speech']);
+  await c('[data-panel=edit]');
+  const initial = await l('[name=heading]').inputValue();
+  const revision = 'dialog [data-model=rewrite] ';
+  await c('[data-rewrite]');
+  await l(revision + '[name=provider]').selectOption('compatible');
+  await l(revision + '[name=base]').fill(api);
+  await l(revision + '[name=model]').fill('separate-rewriter');
+  await l(revision + '[name=key]').fill(fakeKey);
+  await c('[data-run-rewrite]');
+  assert.doesNotMatch(await l('dialog .payload').innerText(), /PRIVATE|Toy test|Past and future|Cedar/);
+  await c('[data-stop]');
+  assert.equal(await l('[name=heading]').inputValue(), initial);
+  assert.ok(!mockCalls.includes('rewrite'));
+  await c('[data-rewrite]');
+  await c('[data-run-rewrite]');
+  await c('[data-approve]');
+  await idle(p);
+  assert.equal(await l('[name=new-title]').inputValue(), 'Time spans');
+  assert.match(await l('[data-timing]').innerText(), /audio/);
+  assert.equal(await l('[name=heading]').inputValue(), initial);
+  await c('[data-apply-rewrite]');
+  assert.equal(await l('[name=heading]').inputValue(), 'Time spans');
+  assert.match(await l('.draft-meta').innerText(), /Captions only/);
+  assert.equal(await l(a + '[name=model]').inputValue(), 'fixture');
+  assert.equal(mockCalls.filter((q) => q === 'rewrite').length, 1);
+  await c('[data-rewrite]');
+  assert.equal(await l(revision + '[name=key]').inputValue(), fakeKey);
+  await c('dialog [data-dismiss]');
+  await p.locator('dialog [name=key]').waitFor({ state: 'detached' });
+  await c('[data-history]');
+  await c('[data-restore]');
+  assert.equal(await l('[name=heading]').inputValue(), initial);
+  assert.match(await l('.draft-meta').innerText(), /With audio/);
+  await c('[data-panel=export]');
   await c('[data-keep]');
   assert.equal(await l('[name=keepOnDevice]').isChecked(), false);
   await c('[name=keepOnDevice]');
