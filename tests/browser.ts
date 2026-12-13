@@ -210,6 +210,19 @@ async function staticSite() {
   await l('.picture').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await click('[data-jump=lab]');
+  for (const [path, direction] of [
+    [6, 0],
+    [7, 1],
+    [14, 1],
+    [15, 2],
+  ]) {
+    await l('dialog .lab input[type=range]').fill(String(path));
+    assert.equal(
+      await l('dialog .lab [aria-pressed=true]').getAttribute('data-choice'),
+      String(direction),
+    );
+    assert.equal(await l('dialog .lab output').innerText(), '#' + path);
+  }
   await click('[data-choice="2"]');
   await click('[data-reveal]');
   assert.match(await l('.lab-tip').innerText(), /#17/);

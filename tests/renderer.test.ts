@@ -17,7 +17,8 @@ import { animatedFocus, detailArea } from '../src/renderer/figure.ts';
 import { needsPdf, pageImages, figurePages, sourceRect, pageKey, cropKey } from '../src/core/figures.ts';
 import { paintFrame } from '../src/renderer/frame.ts';
 import { hits } from '../src/renderer/models.ts';
-import { routeRanking } from '../src/renderer/routes.ts';
+import { candidate, routeRanking, routes } from '../src/renderer/routes.ts';
+import { Paint } from '../src/renderer/paint.ts';
 import { mixPixel } from '../src/renderer/noise.ts';
 const make = (w: number, h: number) => createCanvas(w, h) as unknown as HTMLCanvasElement;
 const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
@@ -45,6 +46,28 @@ test('all twelve curated films have evidence, narration and distinct frames at e
     }
   }
 });
+test('selected direction matches the rendered path, including both edges of the straight lane', () => {
+  const { ctx } = newCanvas('portrait', 180);
+  const d = new Paint(ctx, library[0].en);
+  const lit: string[] = [];
+  const names: string[] = [];
+  d.label = (s, _x, _y, _size, _fg, bg) => {
+    if (s.startsWith('#')) return;
+    names.push(s);
+    if (bg === d.theme.a) lit.push(s);
+  };
+  for (const count of [20, 2, 3, 4, 8, 17, 32]) {
+    for (let selected = 0; selected < count; selected++) {
+      lit.length = names.length = 0;
+      routes(d, { kind: 'routes', count, reveal: false }, 0, 0, { selected });
+      const [x, y] = candidate(selected, count)[3];
+      const expected = y < 430 ? 'Ahead' : x < 360 ? 'Left' : 'Right';
+      assert.deepEqual(lit, [expected], 'Path #' + (selected + 1) + ' of ' + count);
+      if (count === 2) assert.deepEqual(names, ['Left', 'Right']);
+    }
+  }
+});
+
 test('interactive teaching examples have deterministic, testable outcomes', () => {
   assert.equal(routeRanking(20)[0], 16);
   assert.equal(new Set(routeRanking(20)).size, 20);

@@ -12,11 +12,18 @@ export function cubic([a, b, c, d]: Curve, p: number): Point {
     a[k] * u * u * u + 3 * b[k] * u * u * p + 3 * c[k] * p * p * u + d[k] * p * p * p;
   return [f(0), f(1)];
 }
-export function candidate(i: number, count: number): Curve {
+// Curves, the highlighted sign and the controls must share the same lane boundaries.
+export function routeBands(count: number) {
   const left = Math.max(1, Math.round(count * 0.3));
   const right = count - left;
-  if (i < left || i >= right) {
-    const sign = i < left ? -1 : 1;
+  const direction = (i: number) => (i < left ? 0 : i >= right ? 2 : 1);
+  return { left, right, direction };
+}
+export function candidate(i: number, count: number): Curve {
+  const { left, right, direction } = routeBands(count);
+  const lane = direction(i);
+  if (lane !== 1) {
+    const sign = lane === 0 ? -1 : 1;
     const y = left === 1 ? 600 : lerp(520, 667, (i < left ? i : i - right) / (left - 1));
     return [origin, [360 + sign * 6, 635], [360 + sign * 174, y], [360 + sign * 302, y]];
   }
@@ -236,15 +243,17 @@ export function routes(d: Paint, art: View<'routes'>, p: number, t: number, cont
     );
   } else {
     const options = [d.tr('Left', '左转'), d.tr('Ahead', '直走'), d.tr('Right', '右转')];
+    const { left, right, direction } = routeBands(count);
+    const lanes = left === right ? [0, 2] : [0, 1, 2];
+    const highlighted =
+      active !== undefined ? direction(active) : lanes[(Math.floor(t * 0.85) + 1) % lanes.length];
     for (const [i, [x, y]] of [
       [106, 461],
       [360, 351],
       [612, 461],
     ].entries()) {
-      const hot =
-        active !== undefined
-          ? Math.min(2, Math.floor(((active + 0.5) * 3) / count)) === i
-          : (Math.floor(t * 0.85) + 1) % 3 === i;
+      if (!lanes.includes(i)) continue;
+      const hot = highlighted === i;
       d.label(
         options[i],
         x,

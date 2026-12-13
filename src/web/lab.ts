@@ -2,7 +2,7 @@ import { type Story, type Art, evidenceOf } from '../core/story.ts';
 import { patchCount, scopes } from '../core/grounding.ts';
 import { clamp } from '../core/time.ts';
 import { hits } from '../renderer/models.ts';
-import { routeRanking } from '../renderer/routes.ts';
+import { routeBands, routeRanking } from '../renderer/routes.ts';
 import { tr, el, on, esc, icon } from './ui.ts';
 import type { Player } from './player.ts';
 import { figureImage } from '../core/figures.ts';
@@ -68,8 +68,7 @@ export function tryIt(host: HTMLElement, story: Story, index: number, player: Pl
       const n = art.count,
         best = routeRanking(n)[0];
       let pick: number | undefined;
-      const left = Math.max(1, Math.round(n * 0.3)),
-        dir = (idx: number) => (idx < left ? 0 : idx >= n - left ? 2 : 1);
+      const { left, direction } = routeBands(n);
       const labels = zh(['Left', 'Straight', 'Right'].join('|'), '左转|直走|右转').split('|');
       const suggested = [Math.floor((left - 1) / 2), Math.floor((n - 1) / 2), n - Math.ceil(left / 2)];
       const exact = n < 4;
@@ -84,7 +83,7 @@ export function tryIt(host: HTMLElement, story: Story, index: number, player: Pl
       );
       const choose = (i: number) => {
         pick = clamp(i, 0, n - 1);
-        select(dir(pick));
+        select(direction(pick));
         slider().value = String(pick + 1);
         out('#' + (pick + 1));
         player.try({ route: { selected: pick, reveal: false } });
