@@ -22,6 +22,16 @@ npm run check
 npm run test:browser
 ```
 
+To check another engine, run the same tests against its Playwright build. Install only the browsers you want to test. On a desktop, the narrow screen uses touch emulation where supported. This does not cover a physical phone.
+
+```sh
+npx playwright install webkit firefox
+npm run test:browser -- webkit
+npm run test:browser -- firefox
+```
+
+The suite uses a disposable browser session and synthetic media. It checks local model requests, playback after a page reload, and a saved film with two PDF crops. Encoder selection depends on the browser and operating system. A supported build must encode and decode both the narrated sample and a new narrated film as MP4 or WebM.
+
 The workflow builds a static Pages artifact from `dist/` on the main repository's main branch after the tests pass. A fork can serve the same directory on any static host. If enabling deployment in a fork, change the repository conditions, example links, metadata and homepage first.
 
 ## Where things live

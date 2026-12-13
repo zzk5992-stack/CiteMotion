@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './validation.ts';
 export const providerIds = [
   'openai',
   'deepseek',

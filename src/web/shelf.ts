@@ -4,7 +4,8 @@ import { requireGrounded } from '../core/grounding.ts';
 import { tr, toast } from './ui.ts';
 import { local } from './api.ts';
 import { unpack, type Assets, type Film } from './pack.ts';
-type RecordRow = Film & { id: string; created: number };
+import { loadMedia, storeMedia, type StoredFilm } from './storage.ts';
+type RecordRow = StoredFilm & { id: string; created: number };
 export type Reel = (typeof library)[number] & { mine?: Assets & { kept: boolean; url?: string } };
 export const rotation: Reel[] = [...library];
 
@@ -46,7 +47,7 @@ async function prepare(row: RecordRow, kept: boolean): Promise<Reel> {
   if (!/^local-[a-f0-9-]{36}$/.test(row.id)) throw new Error('Invalid film identifier');
   const story = parseStory(row.story);
   requireGrounded(story);
-  const assets = await unpack({ ...row, story });
+  const assets = await unpack(loadMedia({ ...row, story }));
   return { id: row.id, zh: story, en: story, mine: { ...assets, kept } };
 }
 function prepend(reel: Reel) {
@@ -87,7 +88,10 @@ export async function saveFilm(film: Film, keep: boolean, signal: AbortSignal) {
   const row = { id: 'local-' + crypto.randomUUID(), created: Date.now(), ...film };
   const reel = await prepare(row, kept);
   signal.throwIfAborted();
-  if (kept) await store((t) => t.add(row), true, signal);
+  if (kept) {
+    const stored = await storeMedia(film, signal);
+    await store((t) => t.add({ id: row.id, created: row.created, ...stored }), true, signal);
+  }
   prepend(reel);
   return row.id;
 }

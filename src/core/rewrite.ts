@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './validation.ts';
 import { type Story, evidenceOf, language, sceneSchema, text } from './story.ts';
 import { auditScene, scopes, comparisonLimit } from './grounding.ts';
 import { artName } from './visuals.ts';

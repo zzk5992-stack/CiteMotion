@@ -10,7 +10,7 @@
 4. 点镜头卡片，修改标题、讲解、画面与时长。在「片名与镜头顺序」中调整顺序、复制或移除镜头。有原始 PDF 时，可在引用页框选一张图表。点「特写或标注」选择推近细节，或只在全图框出重点。不要裁掉单位、图例或限定条件。观众也能在「互动」中临时放大图片。核对后再生成配音，修改旁白或时长会停用旧音轨。
 5. 在「核对」逐镜检查，重点看单位、数据集、对照方法、相对变化与适用边界。红色问题需要先修复。模型复核可能遗漏错误或误报，发表前需要核对原文。
 6. 进入「导出」。想接着刷就选「加入我的片库」，想在组会互动就下载 HTML，想发到视频平台就导出视频并核对配音、字幕与授权。页首「保存项目」会保留所有候选材料。导出区的 JSON 默认只保存用到的证据。JSON 不含原始 PDF 和音频，请分开备份。
-7. 刷新页面会清空未保存的修改、对比记录和临时片库。本机版可手动勾选在当前浏览器长期保留，删除入口在「片库 → 我的短片」。切换浏览器、端口或设备不会迁移数据。
+7. 刷新页面会清空未保存的修改、对比记录和临时片库。本机版可手动勾选在当前浏览器保留，删除入口在「片库 → 我的短片」。切换浏览器、端口或设备不会迁移数据。无痕窗口关闭后、浏览器清理站点数据后，已保存的短片也可能消失。重要内容请另存一份离线互动短片。
 
 ### 换一个模型改一镜
 
@@ -61,7 +61,13 @@ During playback use **Try it** to zoom and pan within the saved image. Reset or 
 | Edit in another app | SRT, PNG, audio | Timed captions, a still from the current scene, or the current audio track. Captions use estimated timing within each scene. |
 | Continue editing | JSON | Title, paper metadata, excerpt text, scene timing and diagram parameters. **Save project** includes unused excerpts. **Export → JSON** omits unused excerpts by default. Keep original PDFs and tracks separately. |
 
-Library storage belongs to a browser origin. Clearing site data may delete it. A downloaded file is your backup. For private research, inspect the file before sharing. An imported audio file may carry its own embedded metadata. Only open interactive HTML from trusted sources.
+Library storage belongs to a browser origin. Closing a private session or clearing site data may delete it. A downloaded file is your backup. For private research, inspect the file before sharing. An imported audio file may carry its own embedded metadata. Only open interactive HTML from trusted sources.
+
+### Browser checks for v0.3.1
+
+The [browser suite](../tests/browser.ts) exported and decoded two narrated 540 × 960 clips on one Apple silicon Mac. Chrome 158 and Playwright WebKit 27.2 selected MP4. Playwright Firefox 162 selected WebM. All three opened the offline HTML, exercised a simulated provider and restored locally saved figures after a page reload. WebKit and Firefox also ran a separate single-scene rewrite through a real local MLX model. No commercial service was used. These checks cover desktop engines and narrow viewports. Codec availability on a particular phone depends on the device and browser. [Run the checks](../CONTRIBUTING.md#develop).
+
+同一台 Mac 上实测，Chrome 和 Playwright WebKit 导出 MP4，Playwright Firefox 导出 WebM。三个引擎都能重开带裁图的本机片库和离线 HTML。窄屏模拟没有覆盖实体手机。需要固定输出 MP4 时，可以用命令行和 FFmpeg。
 
 ## Command line
 

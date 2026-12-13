@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './validation.ts';
 import { artName, evidenceArt, describeArt } from './visuals.ts';
 import {
   type Scene,

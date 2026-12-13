@@ -1,6 +1,6 @@
 /** Local browser flows. A loopback fixture emulates API protocols, never an external provider. */
 import assert from 'node:assert/strict';
-import { chromium, type Page } from 'playwright';
+import { chromium, firefox, webkit, type Page } from 'playwright';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -12,6 +12,9 @@ import { examplePdf } from '../src/core/example.ts';
 import { parseStory } from '../src/core/story.ts';
 import { providers } from '../src/core/providers.ts';
 
+const engine = process.argv[2] ?? 'chromium';
+if (engine !== 'chromium' && engine !== 'webkit' && engine !== 'firefox')
+  throw new Error('Choose chromium, webkit or firefox.');
 const tmp = await mkdtemp(join(tmpdir(), 'citemotion-test-'));
 process.env.CITEMOTION_MODELS = tmp;
 for (const p of Object.values(providers)) if (p.keyVar) delete process.env[p.keyVar];
@@ -82,14 +85,34 @@ if (!address || typeof address === 'string') throw new Error('No fixture port');
 const api = 'http://127.0.0.1:' + address.port + '/v1';
 const { server, origin } = await serve(0);
 const macChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME_BIN || (existsSync(macChrome) ? macChrome : undefined),
+const browser = await { chromium, webkit, firefox }[engine].launch({
+  executablePath:
+    engine === 'chromium'
+      ? process.env.CHROME_BIN || (existsSync(macChrome) ? macChrome : undefined)
+      : undefined,
   headless: true,
 });
+console.log(engine, browser.version());
 const errors: string[] = [];
-function observe(p: Page) {
+server.on('request', (req) => {
+  if (req.method !== 'POST') return;
+  if (req.headers.origin !== origin) errors.push('Incorrect loopback origin');
+  if (req.headers.referer && req.headers.referer !== origin + '/')
+    errors.push('A local POST included page details in its referrer');
+});
+async function observe(p: Page) {
   p.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
-  p.setDefaultTimeout(12000);
+  p.setDefaultTimeout(20000);
+  p.on('console', (message) => {
+    if (message.text().startsWith('CiteMotion: blocked script'))
+      errors.push(message.text().slice(0, 100));
+  });
+  await p.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      if (event.effectiveDirective.startsWith('script-src'))
+        console.error('CiteMotion: blocked script', event.effectiveDirective);
+    });
+  });
 }
 async function idle(p: Page, expectedError = false) {
   await p.waitForFunction(() => !document.querySelector('dialog[open] progress'), null, {
@@ -112,7 +135,7 @@ async function offline(p: Page, kind: 'figures' | 'curated' | 'edited' | 'custom
   const data = await readFile(file, 'utf8');
   assert.ok(!data.includes('PRIVATE') && !data.includes(fakeKey) && !data.includes(api));
   const viewer = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  observe(viewer);
+  await observe(viewer);
   const external: string[] = [];
   viewer.on('request', (r) => {
     if (/^https?:/.test(r.url())) external.push(r.url());
@@ -188,11 +211,11 @@ const site = 'https://site.invalid/CiteMotion/';
 async function staticSite() {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
-    isMobile: true,
+    ...(engine === 'firefox' ? {} : { isMobile: true }),
     hasTouch: true,
     acceptDownloads: true,
   });
-  observe(page);
+  await observe(page);
   const requests: string[] = [];
   // Each static byte must resolve from a project subdirectory. No network escape.
   await page.route('**/*', async (route) => {
@@ -418,7 +441,7 @@ async function staticSite() {
 }
 async function studio() {
   const p = await browser.newPage({ acceptDownloads: true, viewport: { width: 1390, height: 900 } });
-  observe(p);
+  await observe(p);
   const l = (s: string) => p.locator(s).first();
   const c = async (s: string) => l(s).click();
   await p.goto(origin + '/?lang=en');
@@ -573,9 +596,31 @@ async function studio() {
   await p.reload();
   await c('[data-filter=mine]');
   await l('.empty').waitFor();
+  // Retained figure pixels must work on a cold load without the original PDF.
+  await p.goto(origin + '/?lang=en&view=studio&sample=figures');
+  await c('[data-figure="0"]');
+  await c('[data-figure="2"]');
+  await c('[data-use-figures]');
+  await idle(p);
+  await c('[data-panel=export]');
+  await c('[data-keep]');
+  await c('[name=keepOnDevice]');
+  await c('[data-add-film]');
+  await idle(p);
+  await l('.lens-map').waitFor();
+  await p.goto(origin + '/?lang=en&view=library');
+  await c('[data-filter=mine]');
+  assert.equal(await p.locator('.movie-card').count(), 1);
+  await c('.movie-card [data-story]');
+  await c('.lens-map');
+  await l('[data-magnify]').fill('32');
+  assert.equal(await l('.lens-control output').innerText(), '3.2×');
+  await c('[data-action=remix]');
+  await c('[data-panel=export]');
+  assert.ok(await l('[data-encode]').isEnabled());
   await p.close();
   console.log(
-    'Local model routing, cancellation, failure recovery, review, speech and downloads passed',
+    'Local model routing, cancellation, failure recovery, review, speech, storage and downloads passed',
   );
 }
 try {

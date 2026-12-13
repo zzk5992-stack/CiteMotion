@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './validation.ts';
 
 /** The only public hand-off between authoring, the player, and the encoder. */
 export const language = z.enum(['en', 'zh']);

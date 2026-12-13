@@ -5,6 +5,7 @@ import { realpath, stat } from 'node:fs/promises';
 import { join, extname, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { z } from 'zod';
+import pkg from '../../package.json' with { type: 'json' };
 import { arxivId, storySchema } from '../core/story.ts';
 import { maxBytes, checkPdf } from '../core/extract.ts';
 import { planSchema } from '../core/planner.ts';
@@ -122,7 +123,7 @@ export async function arxivPdf(id: string, signal?: AbortSignal) {
     method: 'GET',
     headers: {
       Accept: 'application/pdf',
-      'User-Agent': 'CiteMotion/0.2 (+https://github.com/zzk5992-stack/CiteMotion)',
+      'User-Agent': `CiteMotion/${pkg.version} (+https://github.com/zzk5992-stack/CiteMotion)`,
     },
     signal,
     limit: maxBytes,

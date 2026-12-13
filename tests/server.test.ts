@@ -59,6 +59,7 @@ test('loopback origin, per-process token, dist isolation, media ranges and expli
     approvedDestination: 'other',
   };
   assert.equal((await send(body, 'bad')).status, 403);
+  assert.equal((await send(body, auth.token, 'null')).status, 403);
   assert.equal((await send(body, auth.token, 'https://untrusted.invalid')).status, 403);
   assert.equal((await send(body)).status, 400);
   assert.equal((await send({ ...body, action: 'generate' })).status, 400);

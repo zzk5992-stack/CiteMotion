@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './validation.ts';
 import { text } from './story.ts';
 export const speechApiSchema = z.strictObject({
   base: z.string().min(1).max(360),

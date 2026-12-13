@@ -34,6 +34,9 @@ async function call(action: string, body: object, signal?: AbortSignal) {
   if (!session) throw new Error(tr('Open the local studio first.', '请先启动本地工作台。'));
   const r = await fetch('/api/' + action, {
     method: 'POST',
+    // WebKit and Firefox can send Origin: null under the page's no-referrer policy.
+    // Limit this exception to the local origin. Never include the page path or query.
+    referrerPolicy: 'strict-origin',
     mode: 'same-origin',
     redirect: 'error',
     cache: 'no-store',
