@@ -202,3 +202,39 @@ test('a running title and text in an asymmetric neighboring column stay outside 
   assert.ok(item.figure.x > 310 / 600);
   assert.ok(item.figure.y > 62 / 800);
 });
+
+test('the top of a tall architecture diagram survives a full column crop', () => {
+  const c = createCanvas(600, 800),
+    ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 600, 800);
+  ctx.fillStyle = '#112233';
+  ctx.fillRect(62, 80, 210, 550);
+  const hints = anchors([line('Figure 3. Architectural examples.', 55, 275, 146)], [0, 0, 600, 800], 4);
+  const [candidate] = proposals(hints, ctx.getImageData(0, 0, 600, 800));
+  assert.ok(candidate.figure.y * 800 <= 80);
+  assert.ok((candidate.figure.y + candidate.figure.h) * 800 >= 630);
+});
+test('adjacent captions falling below consecutive tables get separate rows and headings', () => {
+  const c = createCanvas(600, 800),
+    ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 600, 800);
+  ctx.fillStyle = '#182029';
+  for (const y of [205, 222, 246, 269, 294, 309, 336]) ctx.fillRect(320, y, 199, 1);
+  const hints = anchors(
+    [
+      line('Table 7. Results on the first dataset.', 306, 533, 514),
+      line('Table 8. Results on the second dataset.', 306, 533, 450),
+    ],
+    [0, 0, 600, 800],
+    8,
+  );
+  const bank = proposals(hints, ctx.getImageData(0, 0, 600, 800));
+  assert.deepEqual(
+    bank.map((v) => v.label),
+    ['Table 7', 'Table 8'],
+  );
+  assert.ok(bank[0].figure.y + bank[0].figure.h < bank[1].figure.y);
+  assert.ok(bank[0].figure.y * 800 < 206 && (bank[1].figure.y + bank[1].figure.h) * 800 > 335);
+});

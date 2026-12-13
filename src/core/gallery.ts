@@ -145,7 +145,7 @@ export function anchors(lines: ReturnType<typeof pageLines>, view: number[], pag
       continue;
     // Avoid including page furniture, prose or adjacent captions. Narrow labels
     // and numbers inside a plot should not become artificial paragraph stops.
-    let above = Math.max(0.048, top.top - 0.54),
+    let above = Math.max(0.048, top.top - (table ? 0.54 : 0.86)),
       below = Math.min(0.95, last.bottom + 0.54);
     // Repeated running titles and the title/author block often cross
     // the gutter. They may be typeset in precisely the same face as labels.
@@ -442,7 +442,24 @@ export function proposals(hints: Anchor[], pix: Pixels) {
         );
         second.card = locate({ ...second.hint, above: split }, pix);
       } else if (first.hint.table && second.hint.table) {
-        // Across two adjacent tables, use the distance to each caption instead of sharing the same crop.
+        // Captions below two consecutive tables sometimes both pick the
+        // second box. If only one can move to an unused, independently
+        // ruled table on its other side, keep the two distinct matches.
+        const free = (candidate: ReturnType<typeof ruledTable>) =>
+          candidate &&
+          !rows.some((row) => row.card && overlap(row.card.figure, candidate.region) >= 0.66)
+            ? candidate
+            : undefined;
+        const previous = free(ruledTable(pix, first.hint, true));
+        const next = free(ruledTable(pix, second.hint, false));
+        if (previous && !next) {
+          first.card = { ...first.card!, figure: previous.region, text: previous.text };
+          continue;
+        }
+        if (next && !previous) {
+          second.card = { ...second.card!, figure: next.region, text: next.text };
+          continue;
+        }
         const y = first.card!.figure.y;
         const d1 = Math.abs(y - end),
           d2 = Math.abs(start - y - first.card!.figure.h);
