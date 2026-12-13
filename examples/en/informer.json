@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "lang": "en",
+  "title": "Where does the 65.1% come from?",
+  "shortName": "Informer",
+  "palette": "blue",
+  "paper": {
+    "title": "Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting",
+    "authors": "Zhou et al.",
+    "venue": "AAAI 2021",
+    "arxiv": "2012.07436v3",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 6,
+        "label": "§ 4 · Results",
+        "text": "For DeepAR, ARIMA and Prophet, the paper gives average MSE reductions of 49.3% (at 168), 61.1% (at 336), 65.1% (at 720). The largest percentage here refers to a forecast horizon, not to an individual competing model.",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 6,
+        "label": "§ 4 · Results",
+        "text": "For DeepAR, ARIMA and Prophet, the paper gives average MSE reductions of 49.3% (at 168), 61.1% (at 336), 65.1% (at 720). Read the three horizons down the chart. Each figure averages across the stated comparison group.",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 6,
+        "label": "§ 4 · Results",
+        "text": "For the LSTMa comparison, the paper gives reported MSE reductions of 26.8% (at 168), 52.4% (at 336), 60.1% (at 720). These are separate results, for a different comparison.",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 6,
+        "label": "§ 4 · ECL",
+        "text": "On ECL, DeepAR performed better at horizons up to 336. For longer forecasts, Informer did better. The aggregate comparison has a dataset-specific exception.",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "65.1% lower MSE. When?",
+      "narration": "A 65.1% drop in mean squared error sounds impressive. Look for the condition attached to it. The forecast horizon was 720.",
+      "seconds": 9.133333333333333,
+      "art": {
+        "kind": "metric",
+        "value": "65.1",
+        "unit": "%"
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "Read down the horizons",
+      "narration": "The bars show average MSE reductions against a group of baselines. As the horizon changes, each bar answers a different question.",
+      "seconds": 10.766666666666667,
+      "art": {
+        "kind": "horizons"
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "Change the baseline",
+      "narration": "Now compare against the recurrent model instead. At horizon 720, the reported MSE reduction becomes 60.1%.",
+      "seconds": 9.733333333333333,
+      "art": {
+        "kind": "horizons"
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "Check one dataset",
+      "narration": "On the electricity dataset, the competing method did better up to horizon 336. One headline cannot answer every forecasting question.",
+      "seconds": 8.733333333333333,
+      "art": {
+        "kind": "passage",
+        "focus": "up to 336"
+      }
+    }
+  ]
+}

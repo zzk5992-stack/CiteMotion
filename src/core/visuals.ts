@@ -4,6 +4,10 @@ import { checkArt } from './grounding.ts';
 import type { Art, ArtKind, Language } from './story.ts';
 
 const labels: Record<ArtKind, [string, string]> = {
+  obstacles: ['Obstacle map', '障碍物地图'],
+  tradeoff: ['Two competing goals', '两项权衡'],
+  scores: ['Scores by dataset', '分数据集读数'],
+  mechanism: ['Mechanism and purpose', '方法与目的'],
   change: ['Paired changes', '前后变化'],
   ablation: ['With and without', '有无模块对照'],
   paired: ['Paired values', '逐项配对'],

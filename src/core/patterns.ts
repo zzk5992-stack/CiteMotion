@@ -75,11 +75,64 @@ export function freeze(text: string) {
 }
 export function interactionGraph(text: string) {
   return (
-    /(?:interactions?|agents?|pedestrians?|行人|交互)/i.test(text) &&
-    /\bgraph\b|图卷积|关系图/i.test(text)
+    /\b(?:agents?|pedestrians?|vehicles?|people|human|trajectories|interactions (?:as|using|with)|interaction graph)\b|行人|车辆|轨迹|交互图/i.test(
+      text,
+    ) && /\bgraph\b|图卷积|关系图/i.test(text)
   );
 }
+export function obstacles(t: string) {
+  return (
+    /(?:trajector|path|轨迹|路径)/i.test(t) && /(?:map|地图)/i.test(t) && /obstacle|障碍物/i.test(t)
+  );
+}
+export function tradeoff(text: string) {
+  const s = short(text);
+  const m =
+    /trade[ -]?off(?:s)?\s+between\s+([a-z][\w -]{1,32}?)\s+and\s+([a-z][\w -]{1,32}?)(?:[.,;]|$)/i.exec(
+      s,
+    ) ??
+    /在([\u3400-\u9fff]{2,15}?)(?:和|与)([\u3400-\u9fff]{2,15}?)之间(?:做出|进行)?(?:权衡|取舍)/.exec(s);
+  return m && m[1] !== m[2] ? { left: m[1], right: m[2] } : undefined;
+}
+export function scores(text: string) {
+  const s = short(text);
+  const head =
+    /\b(accuracy|F1 score|mAP|recall|precision|error rate) (?:of |is |was )?(\d{1,3}(?:\.\d+)?% on )/i.exec(
+      s,
+    );
+  if (!head) return;
+  const tail = s.slice(head.index).split(/[.!?](?:\s|$)|;/)[0];
+  const rows = [
+    ...tail.matchAll(/(?<![.\d])(\d{1,3}(?:\.\d+)?)% on (?:the )?([a-z][\w-]*)(?=[, ]|$)/gi),
+  ].map((m) => ({ label: m[2], value: m[1] }));
+  if (
+    rows.length < 2 ||
+    rows.length > 4 ||
+    rows.length !== tail.split('%').length - 1 ||
+    new Set(rows.map((r) => r.label)).size !== rows.length ||
+    rows.some((r) => +r.value > 100) ||
+    !rows.some((r) => +r.value > 0)
+  )
+    return;
+  return { label: head[1], rows };
+}
+export function mechanism(text: string) {
+  const s = short(text);
+  const re =
+    /(?:we|our (?:method|model|approach)) (?:introduce|use|develop|propose|adopt)s? (?:an? |the )?([a-z][\w\- ]{3,54}?) (?:in order )?to (?:perform )?([a-z][\w\- ]{4,65}?)(?:[,.!?;]|$)/i;
+  const m =
+    re.exec(s) ??
+    /(?:我们|本文)(?:采用|提出|设计)(?:了)?([^，。；]{2,23}?)(?:来|用于|以便)([^，。；]{2,27})(?:[，。；]|$)/.exec(
+      s,
+    );
+  if (m && !/due to|compared|relative|but |according |against |\b(?:not|avoid|fail)\b/i.test(m[0]))
+    return { means: m[1], goal: m[2] };
+}
 export const patterns = {
+  scores,
+  tradeoff,
+  mechanism,
+  obstacles,
   change: changes,
   ablation,
   paired: parallelValues,

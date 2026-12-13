@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "lang": "zh",
+  "title": "336 个点，为什么刚好切成 42 段？",
+  "shortName": "PatchTST",
+  "palette": "violet",
+  "paper": {
+    "title": "A Time Series is Worth 64 Words: Long-term Forecasting with Transformers",
+    "authors": "Nie et al.",
+    "venue": "ICLR 2023",
+    "arxiv": "2211.14730v2",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 2,
+        "label": "Table 1",
+        "text": "历史长度 336，片段长度 16，步长 8。按文中规则在末尾补齐后，表中用到的输入是 42 个分段。",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 4,
+        "label": "§ 3.1 · Patching",
+        "text": "把表中的设置代入切片公式。输入长度 336，窗口长度 16，步长 8。末尾不补齐时只能切出 41 个完整窗口。相邻窗口共用 8 个点。",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 4,
+        "label": "§ 3.1 · Patching",
+        "text": "输入长度 336，片段长度 16，步长 8。把最后一个值重复 8 次进行填充，按公式可得分段数从 41 增加到 42。",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 4,
+        "label": "§ 3.1 · Embedding",
+        "text": "原始序列 → 切分片段 → 向量表示 → Transformer。每个片段变成一个输入单元。历史长度固定时，改变步长也能改变单元数。",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "336 个点变成 42 段？",
+      "narration": "看这张表，模型明明读了 336 个时间点，送进去的却只有 42 段。中间发生了什么？",
+      "seconds": 8.833333333333334,
+      "art": {
+        "kind": "windows",
+        "length": 336,
+        "size": 16,
+        "stride": 8,
+        "pad": true
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "先别补齐末尾",
+      "narration": "一次框住 16 个点，每次只向右滑 8 个点。相邻窗口有重叠。只算完整的窗口，最后能切出 41 段。",
+      "seconds": 10.366666666666667,
+      "art": {
+        "kind": "windows",
+        "length": 336,
+        "size": 16,
+        "stride": 8,
+        "pad": false
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "再往右滑一次",
+      "narration": "把最后一个观测值在末尾重复 8 次，就又能装下一个完整窗口。这下刚好是 42 段。",
+      "seconds": 8.766666666666667,
+      "art": {
+        "kind": "windows",
+        "length": 336,
+        "size": 16,
+        "stride": 8,
+        "pad": true
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "模型读的单位变了",
+      "narration": "模型把每个片段当成一个输入单元。试试改变滑动步长，历史长度不动，单元的个数也会跟着变。",
+      "seconds": 9.566666666666666,
+      "art": {
+        "kind": "flow",
+        "steps": [
+          "原始序列",
+          "切分片段",
+          "向量表示",
+          "Transformer"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "lang": "en",
+  "title": "Can a forecast walk through a wall?",
+  "shortName": "Trajectron++",
+  "palette": "lagoon",
+  "paper": {
+    "title": "Trajectron++: Dynamically-Feasible Trajectory Forecasting With Heterogeneous Data",
+    "authors": "Salzmann et al.",
+    "venue": "ECCV 2020",
+    "arxiv": "2001.03093v5",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 12,
+        "label": "§ 5.1 · Obstacles",
+        "text": "The ETH University test checks sampled pedestrian trajectories against a binary obstacle map. The animated walls and paths here are invented to explain the test.",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 12,
+        "label": "§ 5.1 · Full",
+        "text": "On ETH University the authors draw 2000 trajectory samples from the Full output to measure obstacle violations. These are predictions rather than recorded collisions.",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 12,
+        "label": "§ 5.1 · Overall",
+        "text": "Overall on ETH University, colliding predictions accounted for 1.0% with map encoding, versus 4.6% without map encoding. Both percentages use the full evaluation group.",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 12,
+        "label": "§ 5.1 · Subset",
+        "text": "Restricting attention to pedestrians with at least one violating sample, colliding predictions were 4.9% with map encoding, versus 21.5% without map encoding. The population has changed.",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "Would this path hit a wall?",
+      "narration": "A smooth prediction can go straight through a wall. The authors check predicted paths against a map of obstacles.",
+      "seconds": 7.5,
+      "art": {
+        "kind": "obstacles"
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "What are we counting?",
+      "narration": "The test uses 2,000 sampled trajectories. A violation here means a predicted path entered an obstacle. Nobody has actually walked into a wall.",
+      "seconds": 10.966666666666667,
+      "art": {
+        "kind": "metric",
+        "value": "2000"
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "Count every pedestrian",
+      "narration": "Across the full group, 1.0% of predicted paths collided with obstacles using map information. Without it, the rate was 4.6%.",
+      "seconds": 9.933333333333334,
+      "art": {
+        "kind": "ablation"
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "Now change the denominator",
+      "narration": "Keep only pedestrians with a violating sample. The rates are now 4.9% and 21.5%. Always ask who made it into the comparison.",
+      "seconds": 9.633333333333333,
+      "art": {
+        "kind": "ablation"
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "lang": "en",
+  "title": "What actually shrinks with LoRA?",
+  "shortName": "LoRA",
+  "palette": "ember",
+  "paper": {
+    "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+    "authors": "Hu et al.",
+    "venue": "ICLR 2022",
+    "arxiv": "2106.09685v2",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 1,
+        "label": "Fig. 1",
+        "text": "LoRA freezes pretrained weights. A trainable low-rank update sits alongside the frozen matrix. The illustration uses small matrices to show which values can change.",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 1,
+        "label": "Abstract",
+        "text": "For GPT-3 175B, the paper compares LoRA with full fine-tuning using Adam. The authors report a factor of 10000 for trainable parameters. That count excludes frozen weights.",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 1,
+        "label": "Abstract",
+        "text": "For the same GPT-3 175B example, the authors report a GPU memory reduction factor of 3. The memory ratio is a different measurement from the count of trainable parameters.",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 5,
+        "label": "§ 4.2 · Footnote 4",
+        "text": "For rank 4 on query and value projections, the checkpoint goes from 350 GB to 35 MB. Base model → Task adapter → Deployment. Deployment still needs the 350 GB base.",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "Which weights move?",
+      "narration": "Watch the two small matrices on the right. LoRA learns a low-rank update while the original weights stay frozen.",
+      "seconds": 6.733333333333333,
+      "art": {
+        "kind": "freeze"
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "A factor of 10,000 for what?",
+      "narration": "In this comparison, full fine-tuning needed 10,000 times as many trainable parameters. Frozen weights still take up space.",
+      "seconds": 9.566666666666666,
+      "art": {
+        "kind": "metric",
+        "value": "10000"
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "Memory has its own ratio",
+      "narration": "For that same example, the authors report a factor of 3 in GPU memory. The two ratios measure different things.",
+      "seconds": 7.933333333333334,
+      "art": {
+        "kind": "metric",
+        "value": "3"
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "Keep the base model",
+      "narration": "Here a task checkpoint fits in 35 megabytes. To use it, you still need the 350 gigabyte base model.",
+      "seconds": 7.233333333333333,
+      "art": {
+        "kind": "flow",
+        "steps": [
+          "Base model",
+          "Task adapter",
+          "Deployment"
+        ]
+      }
+    }
+  ]
+}

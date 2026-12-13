@@ -45,6 +45,10 @@ export type Paper = z.infer<typeof paperSchema>;
 const decimal = z.string().regex(/^(?:0|[1-9]\d{0,8})(?:\.\d{1,6})?$/);
 const row = z.strictObject({ label: text(38), value: decimal });
 export const artSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('obstacles') }),
+  z.strictObject({ kind: z.literal('tradeoff') }),
+  z.strictObject({ kind: z.literal('scores') }),
+  z.strictObject({ kind: z.literal('mechanism') }),
   z.strictObject({ kind: z.literal('change') }),
   z.strictObject({ kind: z.literal('ablation') }),
   z.strictObject({ kind: z.literal('paired') }),

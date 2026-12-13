@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "lang": "zh",
+  "title": "预测轨迹会穿墙吗？",
+  "shortName": "Trajectron++",
+  "palette": "lagoon",
+  "paper": {
+    "title": "Trajectron++: Dynamically-Feasible Trajectory Forecasting With Heterogeneous Data",
+    "authors": "Salzmann et al.",
+    "venue": "ECCV 2020",
+    "arxiv": "2001.03093v5",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 12,
+        "label": "§ 5.1 · Obstacles",
+        "text": "作者在 ETH University 场景把行人轨迹样本与二值障碍物地图比较，检查是否穿越障碍。这里的墙和路线都是教学示意。",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 12,
+        "label": "§ 5.1 · Full",
+        "text": "在 ETH University 场景里，研究者从完整模型的输出分布中采样 2000 条轨迹来检查障碍物冲突。统计对象是预测样本。",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 12,
+        "label": "§ 5.1 · Overall",
+        "text": "Overall, colliding predictions were 1.0% with map encoding, versus 4.6% without map encoding. 统计所有评测行人，前者使用地图编码，后者移除地图编码。",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 12,
+        "label": "§ 5.1 · Subset",
+        "text": "For the selected subset, colliding predictions were 4.9% with map encoding, versus 21.5% without map encoding. 子集只含至少有一条违规预测的行人。此时分母已经改变。",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "这条轨迹会穿墙吗？",
+      "narration": "一条预测轨迹可以很平滑，却直直穿过一堵墙。作者把预测路线放到障碍物地图上，检查有没有穿过去。",
+      "seconds": 10.633333333333333,
+      "art": {
+        "kind": "obstacles"
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "统计对象是谁？",
+      "narration": "研究者抽取了 2000 条预测轨迹。这里的冲突是指预测路径进入障碍区域，没有人在现实中撞墙。",
+      "seconds": 9.433333333333334,
+      "art": {
+        "kind": "metric",
+        "value": "2000"
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "先看所有行人",
+      "narration": "先看整组评测。加入地图编码时，有 1.0% 的预测路线穿过障碍物。去掉地图编码，比例是 4.6%。",
+      "seconds": 11.4,
+      "art": {
+        "kind": "ablation"
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "再换一个分母",
+      "narration": "只看至少出现过一条违规预测的行人。两个比例就变成了 4.9% 和 21.5%。比较数字之前，先看分母里有谁。",
+      "seconds": 12.5,
+      "art": {
+        "kind": "ablation"
+      }
+    }
+  ]
+}

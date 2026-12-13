@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "lang": "zh",
+  "title": "把噪声滑回去，就能生成图像吗？",
+  "shortName": "DDPM",
+  "palette": "blue",
+  "paper": {
+    "title": "Denoising Diffusion Probabilistic Models",
+    "authors": "Ho, Jain & Abbeel",
+    "venue": "NeurIPS 2020",
+    "arxiv": "2006.11239v2",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 2,
+        "label": "Eq. 4",
+        "text": "前向扩散的边缘分布把已知的干净图像和高斯噪声混合。山景由程序绘制。滑块控制噪声的贡献。",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 2,
+        "label": "Eq. 4",
+        "text": "教学滑块保留了原图和同一份高斯噪声。沿着这条示意路径往回拖时，程序一直可以读取原图，因此不需要反向模型。",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 4,
+        "label": "Algorithm 1",
+        "text": "干净样本 → 加入噪声 → 预测噪声。训练时，网络接收带噪图像和时间步，学习估计加入的那份噪声。",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 4,
+        "label": "Algorithm 2",
+        "text": "从噪声开始 → 网络估计 → 采样一步 → 重复。反向采样时没有可直接调出的干净原图。这里只演示流程，没有运行生成网络。",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "让一座山消失",
+      "narration": "盯住这座山的轮廓。随着高斯噪声一点点混进画面，山脊和天空的分界逐渐消失了。",
+      "seconds": 8.5,
+      "art": {
+        "kind": "noise",
+        "from": 0,
+        "to": 0.994
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "滑块藏着一个秘密",
+      "narration": "把滑块往回拖，山又出现了。这里有个小机关，程序一直留着原图，随时能把它拿出来。",
+      "seconds": 9.3,
+      "art": {
+        "kind": "noise",
+        "from": 0.994,
+        "to": 0.025
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "给网络出一道题",
+      "narration": "训练的时候，把带噪图像和时间步交给网络，让它猜出我们往里加了怎样的噪声。",
+      "seconds": 8.3,
+      "art": {
+        "kind": "flow",
+        "steps": [
+          "干净样本",
+          "加入噪声",
+          "预测噪声"
+        ]
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "拿走答案再试试",
+      "narration": "生成图像时，从噪声出发，采样器要反复用到网络学到的估计。背后并没有一座等着被揭开的山。",
+      "seconds": 9.6,
+      "art": {
+        "kind": "flow",
+        "steps": [
+          "从噪声开始",
+          "网络估计",
+          "采样一步",
+          "重复"
+        ]
+      }
+    }
+  ]
+}

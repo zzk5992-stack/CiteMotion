@@ -142,6 +142,10 @@ export function checkArt(art: Art, source: string, issue: Warn) {
       issue('visual-number', 'Animation value absent from the excerpt: ' + s, '原文缺少动画参数 ' + s);
   };
   switch (art.kind) {
+    case 'obstacles':
+    case 'tradeoff':
+    case 'scores':
+    case 'mechanism':
     case 'change':
     case 'ablation':
     case 'paired':

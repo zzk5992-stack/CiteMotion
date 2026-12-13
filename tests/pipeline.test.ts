@@ -173,3 +173,15 @@ test('only recover missing scene separators on a new line and disclose it', () =
   assert.throws(() => modelObject(s.replace('"scene2"', '"narration"'), usage));
   assert.throws(() => modelObject(s.replace('"x"', '"x","junk"'), usage));
 });
+
+test('specialized visuals require the matching relation', () => {
+  const art = (x: string) => visualOptions(x)[0].kind;
+  assert.equal(art('We trade off between speed and accuracy.'), 'tradeoff');
+  assert.equal(art('We introduce a method to predict motion.'), 'mechanism');
+  assert.equal(
+    art('The best model reaches accuracy of 88.55% on A, 90.72% on B and 77.63% on C.'),
+    'scores',
+  );
+  assert.equal(art('We check paths on an obstacle map.'), 'obstacles');
+  assert.equal(art('Our graph benchmarks include a protein-protein interaction dataset.'), 'passage');
+});

@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "lang": "zh",
+  "title": "65.1% 的降幅，少说了哪个条件？",
+  "shortName": "Informer",
+  "palette": "blue",
+  "paper": {
+    "title": "Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting",
+    "authors": "Zhou et al.",
+    "venue": "AAAI 2021",
+    "arxiv": "2012.07436v3",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 6,
+        "label": "§ 4 · Results",
+        "text": "For DeepAR, ARIMA and Prophet, the paper gives average MSE reductions of 49.3% (at 168), 61.1% (at 336), 65.1% (at 720). 这里的百分数按预测长度分组。最大的那一项不能单独归到某一个基线模型头上。",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 6,
+        "label": "§ 4 · Results",
+        "text": "For DeepAR, ARIMA and Prophet, the paper gives average MSE reductions of 49.3% (at 168), 61.1% (at 336), 65.1% (at 720). 三个条件是预测长度，每项都是对这组基线比较的平均降幅。",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 6,
+        "label": "§ 4 · Results",
+        "text": "For the LSTMa comparison, the paper gives reported MSE reductions of 26.8% (at 168), 52.4% (at 336), 60.1% (at 720). 改用 LSTMa 作对照后，得到的是另一组结果。",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 6,
+        "label": "§ 4 · ECL",
+        "text": "在 ECL 数据集上，预测长度不超过 336 时，DeepAR 的表现更好。再往长处预测，Informer 才占优。平均结果里藏着具体数据集上的例外。",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "均方误差低了 65.1%？",
+      "narration": "听到均方误差下降 65.1%，先别急着下结论。看看数字旁边的括号，这一项的预测长度是 720。",
+      "seconds": 11,
+      "art": {
+        "kind": "metric",
+        "value": "65.1",
+        "unit": "%"
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "每一行对应一个预测长度",
+      "narration": "图里每根条都表示相对于这组基线的均方误差平均降幅。沿着图往下看，变化的是预测长度。",
+      "seconds": 9.5,
+      "art": {
+        "kind": "horizons"
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "换个对手再比",
+      "narration": "把对照换成论文里的循环网络。预测长度同样取 720，这次均方误差的降幅变成了 60.1%。",
+      "seconds": 10.1,
+      "art": {
+        "kind": "horizons"
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "回到一个具体数据集",
+      "narration": "在电力数据集上，预测长度不超过 336 时，反而是对照方法表现更好。只记住开头那个数字，很容易选错。",
+      "seconds": 11.566666666666666,
+      "art": {
+        "kind": "passage",
+        "focus": "不超过 336"
+      }
+    }
+  ]
+}

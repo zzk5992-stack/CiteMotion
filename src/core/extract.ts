@@ -230,6 +230,7 @@ export async function readPdf(
               if (
                 Math.abs(candidates[start].y - row.y) > max * 1.7 * (candidates.indexOf(row) - start) ||
                 row.h < max * 0.78 ||
+                /(?:,\s*\d{1,2}\b.*){2}|(?:[¹²³⁴⁵†‡*∗]\s*,?\s*){2}/u.test(row.text) ||
                 row.h > max * 1.1 ||
                 /[*∗†@]|^\s*(?:abstract|摘要)\b/i.test(row.text)
               )

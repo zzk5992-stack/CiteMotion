@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "lang": "en",
+  "title": "How do 336 points become 42 tokens?",
+  "shortName": "PatchTST",
+  "palette": "violet",
+  "paper": {
+    "title": "A Time Series is Worth 64 Words: Long-term Forecasting with Transformers",
+    "authors": "Nie et al.",
+    "venue": "ICLR 2023",
+    "arxiv": "2211.14730v2",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 2,
+        "label": "Table 1",
+        "text": "History length 336, patch length 16 and stride 8. With padding, the example in Table 1 uses 42 patches as tokens.",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 4,
+        "label": "§ 3.1 · Patching",
+        "text": "Applying the patch formula to the Table 1 example, input length 336, window size 16, stride 8. Without padding, there are 41 full windows. Each consecutive pair shares 8 entries.",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 4,
+        "label": "§ 3.1 · Patching",
+        "text": "Input length 336, patch length 16, stride 8. Pad the end with 8 copies of the final value. For this example the patch count increases from 41 to 42.",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 4,
+        "label": "§ 3.1 · Embedding",
+        "text": "Time series → Patches → Embeddings → Transformer. Each patch becomes one input token. Changing the stride changes the token count, even at fixed history length.",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "336 points. Just 42 tokens?",
+      "narration": "Look at the table. The model reads 336 time points but gets only 42 tokens. What happened to the other points?",
+      "seconds": 9.2,
+      "art": {
+        "kind": "windows",
+        "length": 336,
+        "size": 16,
+        "stride": 8,
+        "pad": true
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "Try it without padding",
+      "narration": "Take 16 points and slide by 8. The windows overlap. Stop at the last complete window and you get 41.",
+      "seconds": 6.9,
+      "art": {
+        "kind": "windows",
+        "length": 336,
+        "size": 16,
+        "stride": 8,
+        "pad": false
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "One more window fits",
+      "narration": "Now copy the last value 8 times. There is room for one more window. That takes the count to 42.",
+      "seconds": 6.6,
+      "art": {
+        "kind": "windows",
+        "length": 336,
+        "size": 16,
+        "stride": 8,
+        "pad": true
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "What counts as a token?",
+      "narration": "Each patch becomes a token. Try a different stride and watch the count change while the history stays the same.",
+      "seconds": 7.033333333333333,
+      "art": {
+        "kind": "flow",
+        "steps": [
+          "Time series",
+          "Patches",
+          "Embeddings",
+          "Transformer"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "lang": "zh",
+  "title": "用 LoRA，究竟省下了什么？",
+  "shortName": "LoRA",
+  "palette": "ember",
+  "paper": {
+    "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+    "authors": "Hu et al.",
+    "venue": "ICLR 2022",
+    "arxiv": "2106.09685v2",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 1,
+        "label": "Fig. 1",
+        "text": "LoRA freezes pretrained weights and adds trainable low-rank factors. 左侧的预训练权重保持固定，右侧低秩更新参与训练。小矩阵仅用于示意。",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 1,
+        "label": "Abstract",
+        "text": "以 GPT-3 175B 为例，对照组是用 Adam 做全量微调。论文报告两者可训练参数量之比为 10000 比 1。冻结的权重依然存在。",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 1,
+        "label": "Abstract",
+        "text": "对于同一个 GPT-3 175B 案例，论文给出的显存需求之比是 3 比 1。显存需求和可训练参数量是两项不同的指标。",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 5,
+        "label": "§ 4.2 · Footnote 4",
+        "text": "只适配查询和值投影且秩为 4 时，任务检查点从 350 GB 变为 35 MB。基础模型 → 任务适配器 → 部署。运行时仍要有 350 GB 的基础模型。",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "哪些权重在变？",
+      "narration": "看右边两个闪动的小矩阵。洛拉把原来的权重固定住，训练过程中，只学习旁边这份低秩更新。",
+      "seconds": 9.8,
+      "art": {
+        "kind": "freeze"
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "差距出在哪儿？",
+      "narration": "在这组对照里，全量微调的可训练参数量是洛拉的 10000 倍。被冻结的权重依然需要存放。",
+      "seconds": 8.766666666666667,
+      "art": {
+        "kind": "metric",
+        "value": "10000"
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "显存也省了这么多吗？",
+      "narration": "再看同一个实验的显存需求。论文报告的比例是 3 比 1。两个数字衡量的是不同的东西。",
+      "seconds": 8.966666666666667,
+      "art": {
+        "kind": "metric",
+        "value": "3"
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "小文件还要搭配大模型",
+      "narration": "这组设置里，单个任务的检查点只占 35 MB。可要真正运行它，还得配上 350 GB 的基础模型。",
+      "seconds": 10.266666666666667,
+      "art": {
+        "kind": "flow",
+        "steps": [
+          "基础模型",
+          "任务适配器",
+          "部署"
+        ]
+      }
+    }
+  ]
+}

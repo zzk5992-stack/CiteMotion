@@ -102,7 +102,11 @@ export const reviewSchema = z.object({
 export function reviewPrompt(story: Story): Prompt {
   return {
     system: `You are an independent proofreader. ${objective} Reply in ${story.lang === 'zh' ? 'simplified Chinese' : 'English'}.
-Compare each title, narration and diagram to its attached evidence only. Look for omissions, swapped metrics, different units, lost scope, unsupported causes, and predictions chosen in hindsight. Do not add facts. Describe the precise repair and cite the relevant words in plain text. Never invent a replacement number. Illustration coordinates and reveal flags are presentation choices, not measured results. Never put quotes inside the detail string. Use issue for contradictions and check for ambiguity. No invented problems. Use one-based scene numbers. JSON format {"notes":[{"scene":1,"severity":"issue","detail":"short actionable comment"}]}. If none, {"notes":[]}.`,
+Compare each title, narration and diagram to its attached evidence only. Look for omissions, swapped metrics, different units, lost scope, unsupported causes, and predictions chosen in hindsight. Do not add facts. Describe the precise repair and cite the relevant words in plain text. Never invent a replacement number. Illustration coordinates and reveal flags are presentation choices, not measured results. Never put quotes inside the detail string. Use issue for contradictions and check for ambiguity. No invented problems. Use one-based scene numbers. Answer with a JSON object containing a notes array and a status string. Example with an issue:
+{"notes": [{"scene": 1, "severity": "issue", "detail": "short actionable comment"}], "status": "checked"}
+If no issue is found:
+{"notes": [], "status": "checked"}
+Close the JSON object, including the final brace. No other text.`,
     user: JSON.stringify({
       title: story.title,
       scenes: story.scenes.map((s, i) => ({
@@ -211,9 +215,12 @@ function excerpt(t: string) {
   const end = words.lastIndexOf(' ');
   return words.slice(0, end > 190 ? end : 270).trimEnd() + '…';
 }
-function rank(e: Evidence, idx: number) {
+function rank(e: Evidence, idx: number, paperTitle: string) {
   const t = e.text,
     art = visualOptions(t)[0];
+  const nickname = paperTitle.split(/[:：]/, 1)[0].trim().toLowerCase();
+  const own = nickname.length >= 3 && nickname.length <= 32 && t.toLowerCase().includes(nickname);
+  const prior = /\bet al\.|\([A-Z][^).]{1,64}\b(?:19|20)\d{2}[a-z]?\)|等人提出/i.test(t);
   const words = [
     /difficult|however|limited|challeng|expensive|问题|困难/i,
     /we (?:present|design|propose|introduce|reformulate)|our method|we use|pipeline|本文提出|采用|窗口/i,
@@ -224,6 +231,17 @@ function rank(e: Evidence, idx: number) {
     (/(?:[:：]\s*\d{1,2}[.]|\b(?:table|figure)\s+\d+)$/i.test(t) ? -12 : 0) +
     (/^[a-z][a-z]+\b/.test(t) ? -4 : 0) +
     Number(triggers[idx]?.test(t)) * 6 +
+    (prior && !own && (idx === 1 || idx === 3) ? -12 : 0) +
+    (own && idx === 1 ? 5 : 0) +
+    (idx === 3 && /only works|existing methods|existing approaches|the limitation \d|not only/i.test(t)
+      ? -5
+      : 0) +
+    (idx === 1 &&
+    /\bwe (?:use|propose|introduce|design)|our (?:approach|method)|我们(?:提出|使用)|本文(?:提出|采用)/i.test(
+      t,
+    )
+      ? 3
+      : 0) +
     Number(words.test(t)) * 4 +
     (idx === 1 && /propose|reformulate|introduce|architecture|model.*uses?|文章提出|核心方法/i.test(t)
       ? 2.5
@@ -262,7 +280,7 @@ export function passages(req: RequestPlan): Evidence[] {
       return {
         i,
         score:
-          rank(v, idx) +
+          rank(v, idx, paper.title) +
           (angle === 'results' &&
           idx === 2 &&
           /compare|outperform|versus|over\b|compared|相较|相比|基线/i.test(v.text)

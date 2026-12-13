@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "lang": "en",
+  "title": "Can you undo noise with a slider?",
+  "shortName": "DDPM",
+  "palette": "blue",
+  "paper": {
+    "title": "Denoising Diffusion Probabilistic Models",
+    "authors": "Ho, Jain & Abbeel",
+    "venue": "NeurIPS 2020",
+    "arxiv": "2006.11239v2",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 2,
+        "label": "Eq. 4",
+        "text": "The forward diffusion marginal mixes a known clean image with Gaussian noise. The mountain here is a synthetic drawing. The slider changes the noise contribution.",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 2,
+        "label": "Eq. 4",
+        "text": "The teaching slider reuses a fixed noise draw and the original image. Reducing noise in this coupling recovers information already in memory. No reverse model is involved.",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 4,
+        "label": "Algorithm 1",
+        "text": "Clean example → Add noise → Predict noise. The training objective in Algorithm 1 asks the network to estimate the added noise from a noisy sample and its time step.",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 4,
+        "label": "Algorithm 2",
+        "text": "Start from noise → Estimate → Sample a step → Repeat. The reverse sampler has no clean reference image to reveal. The diagram illustrates the loop without running a network.",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "Make a mountain disappear",
+      "narration": "Watch the outline of this mountain. As we mix in more Gaussian noise, the ridge disappears into the sky.",
+      "seconds": 7.333333333333333,
+      "art": {
+        "kind": "noise",
+        "from": 0,
+        "to": 0.994
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "The slider knows a secret",
+      "narration": "Slide it back and the picture returns. We kept the original image all along. The slider has an unfair advantage.",
+      "seconds": 8.166666666666666,
+      "art": {
+        "kind": "noise",
+        "from": 0.994,
+        "to": 0.025
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "Give the model a job",
+      "narration": "During training, the network sees a noisy example and a time step. Its job is to estimate the noise we added.",
+      "seconds": 6.933333333333334,
+      "art": {
+        "kind": "flow",
+        "steps": [
+          "Clean example",
+          "Add noise",
+          "Predict noise"
+        ]
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "What if we hide the answer?",
+      "narration": "Generation starts from noise. The sampler uses a learned estimate at each step. It has no hidden mountain to uncover.",
+      "seconds": 7.766666666666667,
+      "art": {
+        "kind": "flow",
+        "steps": [
+          "Start from noise",
+          "Estimate",
+          "Sample a step",
+          "Repeat"
+        ]
+      }
+    }
+  ]
+}

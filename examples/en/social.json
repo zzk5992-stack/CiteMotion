@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "lang": "en",
+  "title": "20 possible futures. Which one counts?",
+  "shortName": "Social GAN",
+  "palette": "lagoon",
+  "paper": {
+    "title": "Social GAN: Socially Acceptable Trajectories with Generative Adversarial Networks",
+    "authors": "Gupta et al.",
+    "venue": "CVPR 2018",
+    "arxiv": "1803.10892v1",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 5,
+        "label": "§ 4.1",
+        "text": "For the best-of-20 evaluation, sample 20 trajectories for a pedestrian. This street and its paths are a simulated example. Try choosing one before seeing the actual path.",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 5,
+        "label": "§ 4",
+        "text": "Observe 3.2 seconds of walking. In the longer test, predict the next 4.8 seconds, or 12 future positions.",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 5,
+        "label": "§ 4.1",
+        "text": "Sample 20 trajectories, then use the ground truth to score the closest. In this illustration we rank candidates by mean distance across 12 points. That ranking needs the future.",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 5,
+        "label": "Table 1 · ADE",
+        "text": "On five sets at 4.8 s, ADE: Single 0.74 m; Best of 20 0.67 m. The comparison keeps SGAN training at 1V. A lower oracle error alone cannot tell us which path to choose in advance.",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "Where will they go?",
+      "narration": "This pedestrian could turn or walk straight ahead. Pick one of these 20 paths before you see what happens.",
+      "seconds": 6.033333333333333,
+      "art": {
+        "kind": "routes",
+        "count": 20,
+        "reveal": false
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "Stop the clock here",
+      "narration": "The longer test gives us just 3.2 seconds of history. We have to predict the next 4.8 seconds.",
+      "seconds": 6.966666666666667,
+      "art": {
+        "kind": "timeline",
+        "observed": "3.2",
+        "forecast": "4.8",
+        "unit": "s"
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "Now reveal the path",
+      "narration": "Once the real path is visible, we can pick the closest of 20. That option was unavailable at the crossing.",
+      "seconds": 6.8,
+      "art": {
+        "kind": "routes",
+        "count": 20,
+        "reveal": true
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "Read the scoring rule",
+      "narration": "With the same training setup, average displacement error was 0.74 meters for a single draw and 0.67 for the best of 20.",
+      "seconds": 8.933333333333334,
+      "art": {
+        "kind": "compare",
+        "metric": "ADE",
+        "context": "five sets at 4.8 s",
+        "unit": "m",
+        "rows": [
+          {
+            "label": "Single",
+            "value": "0.74"
+          },
+          {
+            "label": "Best of 20",
+            "value": "0.67"
+          }
+        ]
+      }
+    }
+  ]
+}

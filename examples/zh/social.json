@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "lang": "zh",
+  "title": "20 条未来轨迹，该拿哪条算分？",
+  "shortName": "Social GAN",
+  "palette": "lagoon",
+  "paper": {
+    "title": "Social GAN: Socially Acceptable Trajectories with Generative Adversarial Networks",
+    "authors": "Gupta et al.",
+    "venue": "CVPR 2018",
+    "arxiv": "1803.10892v1",
+    "evidence": [
+      {
+        "id": 1,
+        "page": 5,
+        "label": "§ 4.1",
+        "text": "论文的一种评测会为行人采样 20 条轨迹。画面中的街道和路线都是示意。先别看真实轨迹，试着从中选一条。",
+        "kind": "note"
+      },
+      {
+        "id": 2,
+        "page": 5,
+        "label": "§ 4",
+        "text": "先观测 3.2 秒。较长的一组实验要预测接下来 4.8 秒，也就是未来的 12 个位置。",
+        "kind": "note"
+      },
+      {
+        "id": 3,
+        "page": 5,
+        "label": "§ 4.1",
+        "text": "从采样的 20 条轨迹中，利用真实未来挑出最接近的。示意图按 12 个位置的平均距离排序。行人还没走完时，无法这样选择。",
+        "kind": "note"
+      },
+      {
+        "id": 4,
+        "page": 5,
+        "label": "Table 1 · ADE",
+        "text": "在五组数据的 4.8 秒预测中，平均位移误差：单次 0.74 米；20 条择优 0.67 米。两列都采用 1V 训练设置。事后择优的分数无法单独说明怎样提前选路。",
+        "kind": "note"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "evidence": 1,
+      "title": "他会往哪儿走？",
+      "narration": "行人走到了路口，可能直走，也可能转弯。这里有 20 条候选轨迹，先猜一条，再看答案。",
+      "seconds": 8.966666666666667,
+      "art": {
+        "kind": "routes",
+        "count": 20,
+        "reveal": false
+      }
+    },
+    {
+      "evidence": 2,
+      "title": "把时间停在这里",
+      "narration": "在较长的那组实验里，模型只能看到过去 3.2 秒的运动，就要预测接下来 4.8 秒的走向。",
+      "seconds": 9.066666666666666,
+      "art": {
+        "kind": "timeline",
+        "observed": "3.2",
+        "forecast": "4.8",
+        "unit": "秒"
+      }
+    },
+    {
+      "evidence": 3,
+      "title": "走完之后再选",
+      "narration": "真实路线出现后，就可以在 20 条里面挑最接近的那条了。可站在路口时，你没有这个条件。",
+      "seconds": 9.333333333333334,
+      "art": {
+        "kind": "routes",
+        "count": 20,
+        "reveal": true
+      }
+    },
+    {
+      "evidence": 4,
+      "title": "分数还要看选法",
+      "narration": "训练设置相同，单次采样的平均位移误差是 0.74 米，从 20 条里事后择优则是 0.67 米。",
+      "seconds": 9.5,
+      "art": {
+        "kind": "compare",
+        "metric": "平均位移误差",
+        "context": "五组数据的 4.8 秒预测",
+        "unit": "米",
+        "rows": [
+          {
+            "label": "单次",
+            "value": "0.74"
+          },
+          {
+            "label": "20 条择优",
+            "value": "0.67"
+          }
+        ]
+      }
+    }
+  ]
+}
