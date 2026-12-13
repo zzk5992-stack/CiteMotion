@@ -115,3 +115,66 @@ test('a single raster block is never assigned to both a table and a figure', () 
   assert.equal(split.length, 2);
   assert.ok(split[0].figure.y + split[0].figure.h <= split[1].figure.y);
 });
+
+test('keep the top and bottom rules around row groups even when an internal heading reads like prose', () => {
+  const c = createCanvas(600, 800),
+    ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 600, 800);
+  ctx.fillStyle = '#212723';
+  for (const y of [63, 81, 136, 170, 249]) ctx.fillRect(77, y, 445, 1);
+  const bounds = [0, 0, 600, 800];
+  const hints = anchors(
+    [
+      line('Candidate results for groups of models', 118, 475, 731),
+      line('Separate models under different budgets', 85, 498, 687),
+      line('Another evaluation in the same setting', 85, 498, 623),
+      line('Table 5. Comparison of model variants.', 85, 498, 525),
+    ],
+    bounds,
+    8,
+  );
+  const [item] = proposals(hints, ctx.getImageData(0, 0, 600, 800));
+  assert.ok(item.table);
+  assert.ok(item.figure.y * 800 < 64);
+  assert.ok((item.figure.y + item.figure.h) * 800 >= 249);
+});
+test('a table starting on the caption baseline keeps its heading out of the model prompt', () => {
+  const c = createCanvas(600, 800),
+    ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 600, 800);
+  ctx.fillStyle = '#182029';
+  for (const y of [203, 223, 243, 263, 298]) ctx.fillRect(86, y, 414, 1);
+  const hints = anchors(
+    [line('Table 3: Dataset sizes for the study', 85, 498, 600), line('Dataset and size', 85, 218, 588)],
+    [0, 0, 600, 800],
+    7,
+  );
+  const [item] = proposals(hints, ctx.getImageData(0, 0, 600, 800));
+  assert.equal(item.label, 'Table 3');
+  assert.equal(item.text, 'Table 3: Dataset sizes for the study');
+  assert.ok(Math.abs(item.figure.y * 800 - 203) < 1);
+});
+test('a running title and text in an asymmetric neighboring column stay outside a diagram', () => {
+  const c = createCanvas(600, 800),
+    ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 600, 800);
+  ctx.fillStyle = '#273a50';
+  ctx.fillRect(149, 46, 311, 9);
+  ctx.fillRect(110, 86, 200, 120);
+  ctx.fillRect(332, 85, 164, 109);
+  const hints = anchors(
+    [
+      line('A Thorough Evaluation of Illustrative Cases', 149, 460, 745),
+      line('Ordinary prose sits beside the chart.', 110, 310, 696),
+      line('Figure 3: Effect of a choice.', 321, 505, 580),
+    ],
+    [0, 0, 600, 800],
+    3,
+  );
+  const [item] = proposals(hints, ctx.getImageData(0, 0, 600, 800));
+  assert.ok(item.figure.x > 310 / 600);
+  assert.ok(item.figure.y > 62 / 800);
+});

@@ -299,6 +299,27 @@ export function auditScene(scene: Scene, source: Evidence | undefined, index = 0
       break;
     }
   }
+  // A score difference at fixed compute cannot establish a cost saving.
+  const sameBudget =
+    /(?:same|equal|fixed|matched|identical|constant) (?:comput(?:ational|ation|e) |training |inference |time )?(?:budget|cost|compute|flops|resources)|(?:同等|相同|相等|固定|一样)(?:的)?(?:计算|算力|时间|训练|推理)?(?:预算|成本|开销|计算量|算力)|(?:计算预算|计算开销|计算量|计算成本|算力)(?:相同|一致|固定|相等|不变)/;
+  const saves =
+    /(?:lower|less|fewer|reduced|smaller|reduces?|save[sd]?) (?:computational |training |inference |compute )?(?:cost|budget|flops|compute|computation|resources)|\bcheaper\b|(?:更低|更少|节省|降低|减少|较低|更小|更省)(?:了|的)?(?:计算|算力|训练|推理|时间)?(?:成本|预算|计算量|开销|算力)|(?:计算量|成本|预算|开销|算力)(?:更低|更少|减少|下降|降低)/;
+  if (sameBudget.test(s) && !saves.test(s) && saves.test(spoken)) {
+    const uncertain = [scene.title, scene.narration]
+      .flatMap((v) => normalize(v).split(/(?<=[.!?。！？])\s*(?!\d)/))
+      .filter((sentence) => saves.test(sentence))
+      .every((sentence) =>
+        /[?？]|\b(?:no|not|doesn['’]t|cannot|can't|unclear|whether)\b|无法|不代表|不意味着|没[有能]|不能|并非|能否|是否/.test(
+          sentence,
+        ),
+      );
+    issue(
+      'budget',
+      'A fixed-budget comparison alone cannot establish lower cost. Keep the original constraint.',
+      '同等预算下的结果不能直接推出成本更低。请保留原始比较条件。',
+      uncertain ? 'review' : 'block',
+    );
+  }
   const pairs = scopes(s);
   if (source.kind === 'passage' && tokens.some((v) => v.endsWith('%'))) {
     if (

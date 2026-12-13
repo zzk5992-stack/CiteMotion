@@ -73,7 +73,13 @@ export function snippetPack(req: RequestPlan) {
 }
 export function makePrompt(req: RequestPlan): Prompt {
   const { paper, lang, angle } = req;
-  const count = passages(req).length;
+  const chosen = passages(req);
+  const count = chosen.length;
+  const illustration = chosen.some((e) => e.figure)
+    ? lang === 'zh'
+      ? '图注镜头的图像不可见。每条图注只讲一个要点，用 28–48 字的第三人称口语，禁止使用“我们”。不得补充图注没写的坐标、颜色、因果或节省的成本。同等预算下表现通常更好，须保留“同等预算”“通常”和比较对象。图注只有表名时，可以只说表里比较什么，无需凑字数、猜测结论或强行提问。'
+      : 'The pictures for caption slots are withheld. Explain just one point from each caption in third person. Never infer axes, colors, causes or cost savings. Preserve matched conditions, qualifiers such as usually, and the comparator. For a short table heading, simply say what is compared. No need to pad, ask a question or infer an outcome.'
+    : '';
   const voice =
     lang === 'zh'
       ? 'Write the film title, scene headings and narration in natural simplified Chinese. Each heading has at most 18 Chinese characters. Each narration has 28–62 Chinese characters. Keep model acronyms in Latin script. Use Arabic numerals and the % sign. Never spell out numbers in Chinese. Preserve 1M as 1M, 1B as 1B and other magnitude suffixes. Use Chinese quotation marks only inside strings. Keep technical qualifiers and uncertainty, avoid 显著, 领先 and superiority claims unless explicitly supported. Use 可训练参数 for trainable parameters.'
@@ -83,7 +89,7 @@ export function makePrompt(req: RequestPlan): Prompt {
 ${voice}
 ${aims[angle]} Write a single story with ${count} scenes. Start with a concrete question. Avoid generic praise, historical rankings stated as current, and inventing limitations. Link the end to the opening question.
 Each scene uses the excerpt at the SAME fixed slot, in the given order. Never reorder, merge, or skip excerpts. Both its title and narration must be supported by that same excerpt alone. Do not import facts from the paper title, other excerpts or memory. Preserve exact digits, denominator, unit, comparison baseline, outcome direction and qualifiers like often, could, average, relative, top-1, top-5, at horizon. Say 相对 for relative improvements in Chinese. Only name datasets and speedups explicitly present in this excerpt. Treat a cited baseline as prior work. Keep experimental conditions attached to values. If conditionPairs is not empty you MUST say every condition before its percent, as in at H the MSE fell P percent. Never attach the percentages to individual baselines and never change the pairing. Skip numbers if this cannot be done. Never present qualitative or illustrative results as measurements. Distinguish an author's evidence from interpretation. Never write in the authors' first person.
-Picture names indicate a fixed teaching illustration. Do not write any image instructions, source or visual IDs. Never treat illustrations as model outputs.
+Picture names indicate a fixed teaching illustration. Do not write any image instructions, source or visual IDs. Never treat illustrations as model outputs.${illustration ? `\n${illustration}` : ''}
 Return the following JSON shape using these exact keys. Each scene key corresponds to the excerpt with the same number. No extra fields.
 ${JSON.stringify({ shortName: 'paper nickname', title: 'film title', ...Object.fromEntries(Array.from({ length: count }, (_, i) => ['scene' + (i + 1), { title: 'brief heading', narration: 'one or two sentences' }])) })}
 Return exactly ${count} scenes.`,

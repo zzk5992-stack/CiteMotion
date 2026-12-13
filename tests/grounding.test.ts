@@ -152,3 +152,31 @@ test('film titles cannot cite a number found only in an unused passage', () => {
     ['title-number'],
   );
 });
+
+test('a stronger result at equal compute does not establish a cost saving', () => {
+  const text = 'Run B reached a higher score with the same computational budget.';
+  const check = (narration: string, excerpt = text) =>
+    auditScene(
+      { ...shot, title: 'Score', narration, art: { kind: 'passage' } },
+      { ...source, text: excerpt },
+    );
+  for (const n of [
+    '是否更好？它能以更低的成本训练。',
+    'Is it better? It is cheaper.',
+    '以更低的成本实现更好的表现。',
+    'Run B is cheaper.',
+    'It improves the score at lower computational cost.',
+    '计算开销降低了。',
+  ]) {
+    assert.ok(
+      check(n).some((v) => v.code === 'budget' && v.level === 'block'),
+      n,
+    );
+  }
+  assert.equal(check('相同计算预算下，后者的分数更高。').length, 0);
+  assert.equal(check('同等预算下更好，并不代表成本更低。')[0].level, 'review');
+  assert.equal(
+    check('A smaller budget also worked.', text + ' It also worked with a smaller budget.').length,
+    0,
+  );
+});

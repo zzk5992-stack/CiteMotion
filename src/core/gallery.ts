@@ -14,6 +14,9 @@ type Anchor = {
   end: number;
   above: number;
   below: number;
+  caption: Line[];
+  upperLimit: number;
+  lowerLimit: number;
 };
 export type Candidate = { page: number; label: string; text: string; figure: Region; table: boolean };
 export type Suggestion = Candidate & { thumbnail: PageImage };
@@ -87,10 +90,22 @@ export function anchors(lines: ReturnType<typeof pageLines>, view: number[], pag
       if (top.right < 0.515 && middle < 0.4) right = 0.495;
       if (top.x > 0.475 && middle > 0.6) left = 0.505;
     }
+    // Margins can be asymmetric. Prefer the gutter between long lines
+    // of neighboring text and the caption over a hard-coded half page.
+    if (left > 0.3 || right < 0.7) {
+      for (const q of prose) {
+        if (Math.abs(q.top - top.top) > 0.36 || q.right - q.x < 0.19) continue;
+        if (left > 0.3 && q.x < 0.3 && q.right < Math.min(0.565, top.x - 0.006))
+          left = Math.max(left, q.right + 0.004);
+        if (right < 0.7 && q.right > 0.7 && q.x > Math.max(0.435, top.right + 0.006))
+          right = Math.min(right, q.x - 0.004);
+      }
+    }
     const width = right - left;
     const column = rows.filter((q) => q.right > left + width * 0.04 && q.x < right - width * 0.04);
     let last = top;
     const body = [top.text];
+    const caption = [top];
     for (let j = 1; j < 8; j++) {
       if (
         /[.?!。？！]$/.test(last.text) &&
@@ -111,11 +126,14 @@ export function anchors(lines: ReturnType<typeof pageLines>, view: number[], pag
         !next ||
         (table &&
           (Math.abs(next.h - top.h) > top.h * 0.012 ||
-            (last.right - last.x < width * 0.5 && !/[-‐]$/.test(last.text)))) ||
+            (last.right - last.x < width * 0.5 &&
+              last.right < top.right - 0.01 &&
+              !/[-‐]$/.test(last.text)))) ||
         (cellLabels(next) && !/[.?!]$/.test(next.text) && !/[-‐]$/.test(last.text))
       )
         break;
       body.push(next.text);
+      caption.push(next);
       last = next;
     }
     const title = clean(body.join('\n').replace(/([a-z])-\n([a-z])/g, '$1$2'));
@@ -129,6 +147,33 @@ export function anchors(lines: ReturnType<typeof pageLines>, view: number[], pag
     // and numbers inside a plot should not become artificial paragraph stops.
     let above = Math.max(0.048, top.top - 0.54),
       below = Math.min(0.95, last.bottom + 0.54);
+    // Repeated running titles and the title/author block often cross
+    // the gutter. They may be typeset in precisely the same face as labels.
+    for (const q of column) {
+      if (q.bottom >= top.top) continue;
+      if (
+        (q.top < 0.073 &&
+          q.x > 0.17 &&
+          q.right < 0.87 &&
+          q.text.length > 31 &&
+          q.x < 0.42 &&
+          q.right > 0.58) ||
+        (page === 1 &&
+          q.top < 0.206 &&
+          q.x < 0.32 &&
+          q.right > 0.68 &&
+          (q.h >= 0.015 || (q.text.length > 34 && cellLabels(q))))
+      ) {
+        above = Math.max(above, q.bottom + 0.009);
+      }
+    }
+    let upperLimit = above,
+      lowerLimit = below;
+    for (const q of column) {
+      if (!heading.test(q.text)) continue;
+      if (q.bottom < top.top) upperLimit = Math.max(upperLimit, q.bottom + 0.002);
+      if (q.top > last.bottom) lowerLimit = Math.min(lowerLimit, q.top - 0.002);
+    }
     const blockers = column.filter(
       (q) =>
         heading.test(q.text) ||
@@ -174,6 +219,9 @@ export function anchors(lines: ReturnType<typeof pageLines>, view: number[], pag
       end: last.bottom + 0.002,
       above,
       below,
+      caption,
+      upperLimit,
+      lowerLimit,
     });
   }
   return out;
@@ -253,8 +301,96 @@ function inkBox(pix: Pixels, l: number, r: number, t: number, b: number, up: boo
   return { region: region.data, rules, lineGroups, ink, distance, whites };
 }
 
+// Group thin horizontal rules with aligned ends, starting at the caption.
+// Unlike a prose detector this can retain long subheadings inside tables.
+function ruledTable(pix: Pixels, a: Anchor, up: boolean) {
+  const { width, height, data } = pix;
+  const x1 = Math.floor(a.left * width),
+    x2 = Math.floor(a.right * width);
+  // A ruled table can touch the caption baseline. A header set in
+  // matching type can also masquerade as an extra line of the caption.
+  const origin = up ? Math.floor(a.start * height) : Math.floor((a.caption[0].bottom - 0.003) * height);
+  const near = up ? origin : Math.ceil(a.end * height);
+  const step = up ? -1 : 1;
+  const distance = (y: number) => Math.max(0, step * (y - near));
+  const limit = up ? Math.ceil(a.upperLimit * height) : Math.floor(a.lowerLimit * height);
+  const groups: { x: number; right: number; y: number; thickness: number }[] = [];
+  const minWidth = (x2 - x1) * 0.39;
+  for (let y = origin; up ? y > limit : y < limit; y += step) {
+    if (!groups.length && distance(y) > height * 0.045) return;
+    let from = x1,
+      bestX = x1,
+      longest = 0;
+    for (let x = x1; x <= x2; x++) {
+      const pos = (y * width + x) * 4;
+      if (x !== x2 && data[pos + 3] > 180 && Math.max(data[pos], data[pos + 1], data[pos + 2]) < 228)
+        continue;
+      if (x - from > longest) {
+        longest = x - from;
+        bestX = from;
+      }
+      from = x + 1;
+    }
+    if (longest < minWidth) continue;
+    const last = groups.at(-1);
+    if (last && Math.abs(last.y - y) === last.thickness) {
+      last.thickness++;
+      continue;
+    }
+    groups.push({ x: bestX, right: bestX + longest, y, thickness: 1 });
+  }
+  const lines = groups.filter((g) => g.thickness <= 4);
+  const first = lines[0];
+  if (!first || distance(first.y) > height * 0.045) return;
+  let last = first;
+  for (const line of lines.slice(1)) {
+    if (Math.abs(line.y - last.y) > height * 0.27) break;
+    if (Math.abs(first.x - line.x) < width * 0.012 && Math.abs(first.right - line.right) < width * 0.012)
+      last = line;
+  }
+  if (Math.abs(first.y - last.y) < height * 0.029) return;
+  // A column can extend slightly past the inferred gutter. Only follow
+  // a contiguous rule, never stray into neighboring text or graphics.
+  const dark = (x: number) => {
+    const pos = (first.y * width + x) * 4;
+    return data[pos + 3] > 180 && Math.max(data[pos], data[pos + 1], data[pos + 2]) < 228;
+  };
+  let l = first.x,
+    r = first.right;
+  while (l > 1 && l > x1 - width * 0.024 && dark(l - 1)) l--;
+  while (r < width - 1 && r < x2 + width * 0.024 && dark(r)) r++;
+  if (l >= x1) l = Math.max(x1, l - 4);
+  if (r <= x2) r = Math.min(x2, r + 4);
+  const t = up ? Math.max(last.y - 5, limit) : first.y;
+  const b = Math.min((up ? first : last).y + 6, up ? origin : limit);
+  const region = regionSchema.safeParse({
+    x: l / width,
+    y: t / height,
+    w: (r - l) / width,
+    h: (b - t) / height,
+  });
+  if (region.success) {
+    const text = up
+      ? a.title
+      : clean(
+          a.caption
+            .filter((q, i) => i === 0 || (q.top + q.bottom) * 0.5 * height < first.y)
+            .map((q) => q.text)
+            .join('\n')
+            .replace(/([a-z])-\n([a-z])/g, '$1$2'),
+        );
+    return { region: region.data, distance: distance(first.y), text };
+  }
+}
+
 export function locate(anchor: Anchor, pix: Pixels): Candidate | undefined {
   const { page, label, title, table, left, right, start, end, above, below } = anchor;
+  if (table) {
+    const previous = ruledTable(pix, anchor, true);
+    const next = ruledTable(pix, anchor, false);
+    const best = next && (!previous || next.distance <= previous.distance) ? next : previous;
+    if (best) return { page, label, table, text: best.text, figure: best.region };
+  }
   const upper = inkBox(pix, left, right, above, start, true);
   const lower = table ? inkBox(pix, left, right, end, below, false) : undefined;
   const score = (q: NonNullable<typeof upper>) => Math.min(q.lineGroups, 2) * 5 - q.distance;
@@ -288,7 +424,16 @@ export function proposals(hints: Anchor[], pix: Pixels) {
           .sort((a, b) => b.to - b.from - (a.to - a.from)) ?? [];
       if (first.hint.table && !second.hint.table && gutters.length) {
         const split = ((gutters[0].from + gutters[0].to) * 0.5) / pix.height;
-        first.card = locate({ ...first.hint, above: first.hint.start, below: split }, pix);
+        first.card = locate(
+          {
+            ...first.hint,
+            above: first.hint.start,
+            below: split,
+            upperLimit: first.hint.start,
+            lowerLimit: split,
+          },
+          pix,
+        );
         second.card = locate({ ...second.hint, above: split }, pix);
       } else if (first.hint.table && second.hint.table) {
         // Across two adjacent tables, use the distance to each caption instead of sharing the same crop.
