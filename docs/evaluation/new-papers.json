@@ -1,0 +1,202 @@
+[
+  {
+    "id": "1511.06434v1",
+    "sha256": "e2a035a1520a965b66d583fdd380be42713df9e06feb5046bcc5516373d4552b",
+    "excerpts": 24,
+    "picks": [
+      9,
+      4,
+      20,
+      22
+    ],
+    "visuals": [
+      "passage",
+      "passage",
+      "metric",
+      "passage"
+    ],
+    "prepareMs": 186,
+    "draftMs": 8942,
+    "inputTokens": 795,
+    "outputTokens": 238,
+    "separatorsRestored": false,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 1,
+      "blocking": 0,
+      "cautions": 2
+    },
+    "flags": [
+      "scope",
+      "hedge"
+    ],
+    "reviewMs": 7336,
+    "kept": 2,
+    "discarded": 0,
+    "elapsedMs": 16477
+  },
+  {
+    "id": "1907.11692v1",
+    "sha256": "76a3872d244793563a5b000b818cbaf0ca8972ab1145d32be474c05b2a8f3070",
+    "excerpts": 24,
+    "picks": [
+      2,
+      23,
+      7,
+      17
+    ],
+    "visuals": [
+      "passage",
+      "mechanism",
+      "passage",
+      "passage"
+    ],
+    "prepareMs": 61,
+    "draftMs": 8483,
+    "inputTokens": 775,
+    "outputTokens": 235,
+    "separatorsRestored": false,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 1,
+      "blocking": 0,
+      "cautions": 1
+    },
+    "flags": [
+      "attribution"
+    ],
+    "reviewMs": 3971,
+    "kept": 1,
+    "discarded": 0,
+    "elapsedMs": 12526
+  },
+  {
+    "id": "2305.14314v1",
+    "sha256": "33a4e757c19d6ea8d3cca8958fce8fe405e290272e135c99ee66065c775d5bd1",
+    "excerpts": 24,
+    "picks": [
+      8,
+      5,
+      3,
+      20
+    ],
+    "visuals": [
+      "metric",
+      "mechanism",
+      "metric",
+      "metric"
+    ],
+    "prepareMs": 82,
+    "failed": "draft",
+    "elapsedMs": 10170
+  },
+  {
+    "id": "2002.05709v1",
+    "sha256": "32029422ad7fc8ad472c9b53cbb9f9a81981c34da1862ebd6a693c5a72c04f39",
+    "excerpts": 24,
+    "picks": [
+      10,
+      13,
+      6,
+      18
+    ],
+    "visuals": [
+      "passage",
+      "passage",
+      "metric",
+      "passage"
+    ],
+    "prepareMs": 101,
+    "draftMs": 8404,
+    "inputTokens": 788,
+    "outputTokens": 238,
+    "separatorsRestored": false,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 1,
+      "blocking": 0,
+      "cautions": 2
+    },
+    "flags": [
+      "hedge",
+      "scope"
+    ],
+    "failed": "review",
+    "elapsedMs": 14137
+  },
+  {
+    "id": "1603.02754v1",
+    "sha256": "6efbbcf077f2a0344bddb5777a6cd74263a2860e05e55d4be6ca1db911f7c2b5",
+    "excerpts": 24,
+    "picks": [
+      7,
+      3,
+      8,
+      12
+    ],
+    "visuals": [
+      "passage",
+      "passage",
+      "passage",
+      "passage"
+    ],
+    "prepareMs": 89,
+    "draftMs": 9065,
+    "inputTokens": 758,
+    "outputTokens": 231,
+    "separatorsRestored": false,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 0,
+      "blocking": 0,
+      "cautions": 0
+    },
+    "flags": [],
+    "reviewMs": 852,
+    "kept": 0,
+    "discarded": 0,
+    "elapsedMs": 10015
+  },
+  {
+    "id": "1412.6980v1",
+    "sha256": "935a5a15616961aff21529d86a754570028843407adfe858f1d18584b84293a7",
+    "excerpts": 24,
+    "picks": [
+      17,
+      1,
+      8,
+      11
+    ],
+    "visuals": [
+      "passage",
+      "passage",
+      "passage",
+      "passage"
+    ],
+    "prepareMs": 66,
+    "draftMs": 6638,
+    "inputTokens": 758,
+    "outputTokens": 185,
+    "separatorsRestored": false,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 0,
+      "blocking": 0,
+      "cautions": 3
+    },
+    "flags": [
+      "strength",
+      "scope",
+      "scope"
+    ],
+    "reviewMs": 4373,
+    "kept": 2,
+    "discarded": 0,
+    "elapsedMs": 11087
+  }
+]

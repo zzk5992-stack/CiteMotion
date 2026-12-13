@@ -1,0 +1,30 @@
+name: Propose an interactive paper
+description: Suggest one concept and a small interaction. 中文也可以。
+title: "[Paper] "
+labels: ["paper"]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Paper and version · 论文与版本
+      description: Use a public URL or stable identifier. Do not upload a PDF.
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Page, equation, table or section · 页码或出处
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: What should the viewer try? · 观众能动手验证什么？
+      placeholder: Change one input, predict the result, then show what changes and what stays fixed.
+    validations:
+      required: true
+  - type: textarea
+    id: boundary
+    attributes:
+      label: What would be misleading? · 容易造成什么误读？
+      description: Identify a denominator, population, assumption or limitation to keep in view.

@@ -57,6 +57,7 @@ main {
   min-width: 0;
 }
 h1 {
+  text-wrap: balance;
   font-size: clamp(24px, 3.6vw, 35px);
   line-height: 1.2;
   margin: 10px 0 15px;

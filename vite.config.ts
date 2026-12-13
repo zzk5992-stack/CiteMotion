@@ -1,5 +1,5 @@
 import { defineConfig, build } from 'vite';
-import { cpSync, readFileSync } from 'node:fs';
+import { cpSync, readFileSync, mkdirSync } from 'node:fs';
 
 export default defineConfig({
   base: './',
@@ -48,6 +48,18 @@ export default defineConfig({
       name: 'citemotion-pdf-cmaps',
       apply: 'build',
       writeBundle() {
+        const licenses = {
+          CiteMotion: 'LICENSE',
+          Notices: 'THIRD_PARTY_NOTICES.md',
+          Zod: 'node_modules/zod/LICENSE',
+          'PDF.js': 'node_modules/pdfjs-dist/LICENSE',
+          Mediabunny: 'node_modules/mediabunny/LICENSE',
+          Manrope: 'node_modules/@fontsource-variable/manrope/LICENSE',
+          'IBM-Plex-Mono': 'node_modules/@fontsource/ibm-plex-mono/LICENSE',
+        };
+        mkdirSync('dist/licenses', { recursive: true });
+        for (const [label, from] of Object.entries(licenses))
+          cpSync(from, 'dist/licenses/' + label + '.txt');
         // Keep Adobe's mapping license with the assets. No third-party CDN.
         for (const dir of ['cmaps', 'standard_fonts', 'wasm'])
           cpSync('node_modules/pdfjs-dist/' + dir, 'dist/' + dir, { recursive: true });

@@ -1,0 +1,27 @@
+name: Report a bug
+description: Playback, PDF parsing, export or a misleading explanation. 中文也可以。
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Never paste credentials, private text, raw requests or unpublished papers. Please use private reporting for security issues.
+  - type: input
+    id: version
+    attributes:
+      label: Version, OS, browser or Node version · 版本与环境
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Smallest reproduction · 最简复现步骤
+      description: Try a built-in example, public paper ID and page, or a synthetic excerpt.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs observed · 预期与实际结果
+    validations:
+      required: true

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "1511.06434v1",
+    "findings": [
+      [
+        2,
+        "review",
+        "scope"
+      ],
+      [
+        4,
+        "review",
+        "hedge"
+      ]
+    ]
+  },
+  {
+    "id": "1907.11692v1",
+    "findings": [
+      [
+        3,
+        "review",
+        "attribution"
+      ]
+    ]
+  },
+  {
+    "id": "2002.05709v1",
+    "findings": [
+      [
+        1,
+        "review",
+        "hedge"
+      ],
+      [
+        3,
+        "block",
+        "relative"
+      ],
+      [
+        3,
+        "block",
+        "top-k"
+      ],
+      [
+        3,
+        "review",
+        "added-dataset"
+      ],
+      [
+        3,
+        "review",
+        "scope"
+      ]
+    ]
+  },
+  {
+    "id": "1603.02754v1",
+    "findings": []
+  },
+  {
+    "id": "1412.6980v1",
+    "findings": [
+      [
+        1,
+        "review",
+        "strength"
+      ],
+      [
+        1,
+        "review",
+        "scope"
+      ],
+      [
+        3,
+        "review",
+        "added-efficiency"
+      ],
+      [
+        3,
+        "review",
+        "scope"
+      ]
+    ]
+  }
+]

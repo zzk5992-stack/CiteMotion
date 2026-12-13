@@ -1,0 +1,220 @@
+[
+  {
+    "id": "1704.04861v1",
+    "sha256": "9fd87b02ecc96c1ecf2b8c2166faf969a2acb187ab3e1e9333b26d226387ff55",
+    "excerpts": 24,
+    "picks": [
+      7,
+      3,
+      5,
+      10
+    ],
+    "visuals": [
+      "passage",
+      "passage",
+      "passage",
+      "passage"
+    ],
+    "prepareMs": 390,
+    "draftMs": 8845,
+    "inputTokens": 730,
+    "outputTokens": 202,
+    "separatorsRestored": false,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 0,
+      "blocking": 0,
+      "cautions": 1
+    },
+    "flags": [
+      "scope"
+    ],
+    "reviewMs": 3785,
+    "kept": 0,
+    "discarded": 1,
+    "elapsedMs": 13034
+  },
+  {
+    "id": "1909.11942v1",
+    "sha256": "77cdb00018b9cbc9df4892184cc65976d9c66965e6e5f67cda2e91ae3e812b25",
+    "excerpts": 24,
+    "picks": [
+      2,
+      15,
+      23,
+      7
+    ],
+    "visuals": [
+      "passage",
+      "passage",
+      "metric",
+      "passage"
+    ],
+    "prepareMs": 145,
+    "draftMs": 10569,
+    "inputTokens": 806,
+    "outputTokens": 256,
+    "separatorsRestored": false,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 1,
+      "blocking": 0,
+      "cautions": 2
+    },
+    "flags": [
+      "scope",
+      "attribution"
+    ],
+    "reviewMs": 3692,
+    "kept": 1,
+    "discarded": 0,
+    "elapsedMs": 14431
+  },
+  {
+    "id": "2010.11929v1",
+    "sha256": "d33feb34fcf7aea256439a7f487197dcbb896e31a9d86e30e37d252672c4da78",
+    "excerpts": 24,
+    "picks": [
+      1,
+      17,
+      9,
+      5
+    ],
+    "visuals": [
+      "passage",
+      "passage",
+      "metric",
+      "passage"
+    ],
+    "prepareMs": 112,
+    "draftMs": 10263,
+    "inputTokens": 840,
+    "outputTokens": 236,
+    "separatorsRestored": false,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 1,
+      "blocking": 0,
+      "cautions": 3
+    },
+    "flags": [
+      "position",
+      "scope",
+      "attribution"
+    ],
+    "reviewMs": 5745,
+    "kept": 3,
+    "discarded": 0,
+    "elapsedMs": 16132
+  },
+  {
+    "id": "1710.10903v1",
+    "sha256": "adb87b7dc472e0ac7df49e997796fcd1701bcd08c79f98354733e1a3c07a46ba",
+    "excerpts": 24,
+    "picks": [
+      6,
+      10,
+      4,
+      16
+    ],
+    "visuals": [
+      "passage",
+      "passage",
+      "graph",
+      "passage"
+    ],
+    "prepareMs": 48,
+    "draftMs": 9241,
+    "inputTokens": 772,
+    "outputTokens": 218,
+    "separatorsRestored": false,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 1,
+      "blocking": 0,
+      "cautions": 1
+    },
+    "flags": [
+      "scope"
+    ],
+    "reviewMs": 3035,
+    "kept": 1,
+    "discarded": 0,
+    "elapsedMs": 12334
+  },
+  {
+    "id": "2310.06625v1",
+    "sha256": "29aa23d686d4db5d3f36fe53677c5b02cc52c103fd052a849092d62eb0c5cedf",
+    "excerpts": 24,
+    "picks": [
+      3,
+      5,
+      21,
+      20
+    ],
+    "visuals": [
+      "passage",
+      "passage",
+      "metric",
+      "passage"
+    ],
+    "prepareMs": 90,
+    "draftMs": 10326,
+    "inputTokens": 759,
+    "outputTokens": 224,
+    "separatorsRestored": false,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 1,
+      "blocking": 0,
+      "cautions": 0
+    },
+    "flags": [],
+    "reviewMs": 4255,
+    "kept": 1,
+    "discarded": 0,
+    "elapsedMs": 14684
+  },
+  {
+    "id": "2010.02502v1",
+    "sha256": "6bd1476ba893424d4239ea1fc67633e646f35e7e91ab6ca993fc6effb06c8bdd",
+    "excerpts": 24,
+    "picks": [
+      6,
+      20,
+      22,
+      11
+    ],
+    "visuals": [
+      "passage",
+      "passage",
+      "metric",
+      "passage"
+    ],
+    "prepareMs": 101,
+    "draftMs": 12117,
+    "inputTokens": 850,
+    "outputTokens": 267,
+    "separatorsRestored": true,
+    "checks": {
+      "scenes": 4,
+      "distinctSources": 4,
+      "diagrams": 1,
+      "blocking": 1,
+      "cautions": 3
+    },
+    "flags": [
+      "hedge",
+      "attribution",
+      "written-ratio",
+      "strength"
+    ],
+    "failed": "review",
+    "elapsedMs": 22459
+  }
+]
