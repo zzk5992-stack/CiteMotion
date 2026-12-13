@@ -514,7 +514,14 @@ export function audit(story: Story) {
         });
     });
   const rootTokens = numberTokens(story.title + ' ' + story.shortName);
-  const full = story.paper.title + ' ' + story.paper.evidence.map((q) => q.text).join(' ');
+  const cited = new Set(story.scenes.map((s) => s.evidence));
+  const full =
+    story.paper.title +
+    ' ' +
+    story.paper.evidence
+      .filter((q) => cited.has(q.id))
+      .map((q) => q.text)
+      .join(' ');
   if (rootTokens.some((n) => !hasNumber(full, n)))
     issues.push({
       scene: -1,

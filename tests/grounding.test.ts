@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { auditScene, patchCount } from '../src/core/grounding.ts';
+import { audit, auditScene, patchCount } from '../src/core/grounding.ts';
 import { artSchema, parseStory, type Art, type Scene, type Evidence } from '../src/core/story.ts';
 import { at, caption, cues, toSrt } from '../src/core/time.ts';
 const source: Evidence = {
@@ -131,5 +131,24 @@ test('top-k, relative gains, new datasets and efficiency claims need evidence', 
       'The optimizer did well in this comparison.',
       '使用这种算法能有效提升模型训练效率。',
     ).includes('added-efficiency'),
+  );
+});
+
+test('film titles cannot cite a number found only in an unused passage', () => {
+  const s = parseStory({
+    version: 1,
+    lang: 'en',
+    title: 'A score of 422',
+    shortName: 'Score',
+    palette: 'blue',
+    paper: {
+      title: 'Test report',
+      evidence: [source, { ...source, id: 2, text: 'A different test takes 422 ms.' }],
+    },
+    scenes: [shot],
+  });
+  assert.deepEqual(
+    audit(s).map((x) => x.code),
+    ['title-number'],
   );
 });
