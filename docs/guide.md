@@ -12,6 +12,12 @@
 6. 进入「导出」。想接着刷就选「加入我的片库」，想在组会互动就下载 HTML，想发到视频平台就导出视频并核对配音、字幕与授权。页首「保存项目」会保留所有候选材料。导出区的 JSON 默认只保存用到的证据。JSON 不含原始 PDF 和音频，请分开备份。
 7. 刷新页面会清空未保存的修改、对比记录和临时片库。本机版可手动勾选在当前浏览器长期保留，删除入口在「片库 → 我的短片」。切换浏览器、端口或设备不会迁移数据。
 
+### 换一个模型改一镜
+
+在「编辑」里点「单镜改写」。默认「只看依据，重新写」不会附上旧稿。选「讲得通俗些」或「缩短讲解」时会附上本镜标题和讲解。选模型、核对发送内容，返回建议后可继续编辑、保留原时长或点「换模型」。本镜最近三条建议留在当前标签，切换时保留手动编辑的内容。每次请求都从工作台里尚未改动的原稿出发。采用之后，可在「对比」恢复旧稿。改变讲解会停用原配音。
+
+对同一套素材生成两版，点「对比 → 逐镜挑讲解」。原文、语言、顺序、页码和画面需要对应。每一镜分别随机排列，A 和 B 的位置会变化。平局保留当前稿。最后才会揭晓来源，可重选或合并，画面与片名保留当前版本。[直接用已保存的虚构例子试一次](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&view=studio&sample=compare)。
+
 ## Watch and try
 
 Start from [the collection](https://zzk5992-stack.github.io/CiteMotion/?view=library&lang=en). Press Play for sound. On desktop, ↑ / ↓ change papers, ← / → seek three seconds, Space toggles playback and M toggles sound. Click the controls under **Try it** to pause and change the diagram. On a phone, swipe vertically on the video or tap **Try it**. Reset or press Play to return to the authored sequence. The interactive state never changes reported paper values.
@@ -28,6 +34,12 @@ Start from [the collection](https://zzk5992-stack.github.io/CiteMotion/?view=lib
 6. To use an actual diagram, choose **Frame a figure**. Drag a rectangle over the referenced page. Include axes, units and legend. Only the chosen area appears in playback. Story JSON stores the SHA-256 of the document and crop coordinates. Reopening the JSON requires the same PDF version to restore the crop. A saved library film has its cropped pixels, so it can play without the PDF. Attach the original to change the crop.
 7. Check each result with the paper open. Blocking findings stop video, poster, library and HTML export. A project or SRT can still be saved for repair. Other findings are reminders. In **Check** ask a separate reviewer about a single scene or the whole draft. It can make mistakes. Nothing it writes changes your film unless you edit it.
 8. Add speech last. The player disconnects old sound if narration, timing or story language changes. Imported audio is aligned by scaling all scene lengths proportionally. Check every cut. [Local and API speech options](providers.md) instead time scenes individually.
+
+## Rewrite one scene or combine two drafts
+
+Choose **Edit → Rewrite scene**. Use the writer, a different connection, or a pasted reply. **Write from evidence only** sends no earlier wording. **Explain** and **Shorten** include the current scene's heading and narration. You can edit a proposal, inspect its flags, preserve the original duration or request another take. The three most recent suggestions for this unchanged scene stay in memory. The next call starts from the original scene, without forwarding pending suggestions. **Apply** changes the words and re-estimates timing unless you opted out. Changing narration detaches the voice track. **Compare** can restore the old draft.
+
+For the same document, language, passages, pages, order and visuals, **Compare → Choose scene by scene** lets you hide the labels during selection. A and B are randomized independently for each shot. After the last choice, review the sources and any warnings. **Use my picks** keeps your current visuals, evidence and film title. A tie keeps your current wording. A changed narration gets a new duration estimate. Read the combined script aloud to check the transitions. [Try this on recorded local outputs](https://zzk5992-stack.github.io/CiteMotion/?lang=en&view=studio&sample=compare).
 
 ## Work with original figures
 
@@ -85,6 +97,14 @@ npm run cli -- review out/excerpts.story.json --prompt
 ```
 
 Use [the provider guide](providers.md) to replace extractive drafting, or add `--provider mlx --send` after installing local MLX. The `check` command exits with code 2 for blocking findings. Rendering without an installed voice uses the bundled audio for unchanged examples and otherwise defaults to captions. For a custom local voice, install Kokoro and use `--voice local --speaker 0`. Save `--srt` and `--timed` alongside the video to preserve recalculated times.
+
+Use `rewrite` to produce a separate project for a single shot. Scene numbers start at 1. `--mode evidence` is the default. Other modes are `explain` and `shorten`. The latter two send that scene's current title and narration as well. `--keep-timing` preserves duration, which can be useful when cutting to a fixed length. A blocking finding on the revised shot sets exit code 2 and leaves the proposed JSON available for inspection. Run `check` on the entire project before rendering. The following example requires the optional local MLX setup for the second command.
+
+```sh
+npm run cli -- rewrite examples/en/social.json --scene 2 --prompt
+npm run cli -- rewrite examples/en/social.json --scene 2 --provider mlx --send --out out/revised.json
+npm run cli -- check out/revised.json
+```
 
 ## Troubleshooting
 

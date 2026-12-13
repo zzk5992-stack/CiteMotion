@@ -1,0 +1,190 @@
+{
+  "provider": "MLX",
+  "model": "Qwen3.5-9B-4bit",
+  "mode": "evidence",
+  "replayRevision": "40461d8",
+  "sample": [
+    {
+      "id": "2002.05709v1",
+      "pdfSha256": "32029422ad7fc8ad472c9b53cbb9f9a81981c34da1862ebd6a693c5a72c04f39",
+      "page": 1,
+      "source": 6,
+      "excerptSha256": "0df419a6f8fdc75a60d5f953b2e292efd3c3fd463baef543102a6f161a9da0ce",
+      "scene": 3,
+      "runs": [
+        {
+          "round": 1,
+          "promptSha256": "3f15c095a8222a1234dce92806b242685a85e4e8b9c0f33f281ca865fa1003d5",
+          "milliseconds": 4153,
+          "inputTokens": 370,
+          "outputTokens": 61,
+          "atRun": [],
+          "replay": [
+            {
+              "code": "gain-baseline",
+              "level": "review"
+            },
+            {
+              "code": "comparison-strength",
+              "level": "review"
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "promptSha256": "b0b68a827f83e57fc56173d2203ec961b8c84a563c94a5aecc3ce9b5f4098aaf",
+          "milliseconds": 3758,
+          "inputTokens": 434,
+          "outputTokens": 65,
+          "atRun": [
+            {
+              "code": "scope",
+              "level": "review"
+            }
+          ],
+          "replay": [
+            {
+              "code": "linear-evaluation",
+              "level": "review"
+            },
+            {
+              "code": "added-split",
+              "level": "review"
+            },
+            {
+              "code": "scope",
+              "level": "review"
+            }
+          ]
+        },
+        {
+          "round": 3,
+          "promptSha256": "12e4b7d140f01cf09897848c743addc51e98fd65257c1dc4ba5169cf53c9f109",
+          "milliseconds": 3562,
+          "inputTokens": 473,
+          "outputTokens": 58,
+          "atRun": [],
+          "replay": [
+            {
+              "code": "gain-baseline",
+              "level": "review"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1412.6980v1",
+      "pdfSha256": "935a5a15616961aff21529d86a754570028843407adfe858f1d18584b84293a7",
+      "page": 1,
+      "source": 8,
+      "excerptSha256": "8ca56f70d994b127a970e22629e76e6d55652d1e5829892dc0bed31128f24fd1",
+      "scene": 3,
+      "runs": [
+        {
+          "round": 1,
+          "promptSha256": "6ac3292ecfc3db699f13bada817e797f88eef2ab3df84c4ea7b3b865d03d72f8",
+          "milliseconds": 2616,
+          "inputTokens": 335,
+          "outputTokens": 33,
+          "atRun": [],
+          "replay": [
+            {
+              "code": "comparison-strength",
+              "level": "block"
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "promptSha256": "6689649d739c3253276cd1c5914bde5a33e2d7ad889ad54b0e1750198d4cb730",
+          "milliseconds": 2618,
+          "inputTokens": 391,
+          "outputTokens": 31,
+          "atRun": [],
+          "replay": []
+        },
+        {
+          "round": 3,
+          "promptSha256": "d4490dcf9de0693ca889717e4099fb483abfbe7e7bffd0d93cfbff7bcb1c5c47",
+          "milliseconds": 2629,
+          "inputTokens": 430,
+          "outputTokens": 31,
+          "atRun": [],
+          "replay": []
+        }
+      ]
+    },
+    {
+      "id": "2010.11929v1",
+      "pdfSha256": "d33feb34fcf7aea256439a7f487197dcbb896e31a9d86e30e37d252672c4da78",
+      "page": 7,
+      "source": 7,
+      "excerptSha256": "9e8f5c7edd1e0f842f5207508bdd6b7da858388ae8fe9bf0a80d22eeeb77262d",
+      "scene": 3,
+      "runs": [
+        {
+          "round": 1,
+          "promptSha256": "fa1300235d4a4035adf14df21832e73327ef68d271098a3faf27f7f9a0360c36",
+          "milliseconds": 2935,
+          "inputTokens": 353,
+          "outputTokens": 41,
+          "atRun": [],
+          "replay": []
+        },
+        {
+          "round": 2,
+          "promptSha256": "d5e1c3eff55f913bcb1f525cc29db50f66d4b4656191cb298a66ff7dba5ca0a1",
+          "milliseconds": 2955,
+          "inputTokens": 379,
+          "outputTokens": 41,
+          "atRun": [],
+          "replay": []
+        },
+        {
+          "round": 3,
+          "promptSha256": "56cefb352824b8cdce98e6e63acd90a9e75bce4fd3ef025c544b966e8e91df5d",
+          "milliseconds": 3063,
+          "inputTokens": 418,
+          "outputTokens": 41,
+          "atRun": [],
+          "replay": []
+        }
+      ]
+    }
+  ],
+  "syntheticReruns": [
+    {
+      "lang": "zh",
+      "scene": 3,
+      "milliseconds": 3427,
+      "title": "Reed 特征分类器性能对比",
+      "narration": "在模拟验证集上，基于 Reed 特征的线性分类器 top-1 准确率为 84%，相对 Moss 提升了 5%，与有监督基线持平。",
+      "atRun": []
+    },
+    {
+      "lang": "zh",
+      "scene": 4,
+      "milliseconds": 2991,
+      "title": "Reed 与 Pine 音频性能对比",
+      "narration": "在相同计算预算下，Reed 在模拟音频上表现通常优于 Pine，但未评估真实森林录音。",
+      "atRun": []
+    },
+    {
+      "lang": "en",
+      "scene": 3,
+      "milliseconds": 3514,
+      "title": "Linear Classifier Matches Supervised Baseline",
+      "narration": "On the simulated validation set, a linear classifier using Reed features achieved 84% top-1 accuracy, a 5% relative gain over Moss (80%), matching the performance of the supervised baseline.",
+      "atRun": []
+    },
+    {
+      "lang": "en",
+      "scene": 4,
+      "milliseconds": 2930,
+      "title": "Reed vs Pine on Simulated Audio",
+      "narration": "At the same computational budget, Reed generally outperforms Pine on simulated audio, while no recordings from real forests were evaluated.",
+      "atRun": []
+    }
+  ]
+}

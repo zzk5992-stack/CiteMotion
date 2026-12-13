@@ -6,19 +6,20 @@
 
 - **公开演示页**可保留选段原文，或选择「复制提示词 · 粘贴 JSON」。复制前请核对选段，粘贴给外部对话工具会把内容交给对方。公开页不收 API 密钥。
 - **本机工作台**运行 `npm run studio`，打开 [中文界面](http://127.0.0.1:7860/?lang=zh&view=studio)，在左列「讲解与分镜」选择模型。使用服务商控制台里的实际模型 ID。可以只在当前页面输入密钥，也可在启动服务前设置环境变量。先「测试连接」，再核对目标地址与发送内容。
+- **单镜改写**在「编辑」下单独切换模型。默认只读一条依据及语言、画面类型等提示。通俗化和缩写还会附上本镜当前标题与讲解。改稿模型看不到其他镜头、图像或之前未采用的建议。
 - **分开复核**在右栏「核对」选择另一个模型。只复核一镜时，发送的材料限于该镜头、对应原文及片名与检查提示。复核意见不会自动改稿。发送后可能计费。外部模型通常有自己的数据处理政策。
 - **配音**在「导出」导入音频、用本机 Kokoro，或填独立的语音接口信息。语音 API 只接收旁白和语音设置，一镜一次请求，取消前已发出的请求仍可能收费。
 - **未发表材料**优先使用本机 MLX 或确认不会转发请求的本地端点。选段中可能含姓名、机构或保密数据，需逐项核对。关闭标签前保存项目。不要把密钥写进论文、旁白、项目、命令行参数或 Issue。
 
 ### Figures and captions · 图注与原图
 
-An illustrated writing request contains the paper title, selected excerpts and fixed slot instructions. For a PDF illustration the model gets caption text. Image pixels, crop coordinates and camera moves are withheld from both models. The reader sees the selected region and can zoom locally. A short caption may lack the data needed for an explanation. Check the paper before you add a number.
+An illustrated writing request contains the paper title, selected excerpts and fixed slot instructions. For a PDF illustration the model gets caption text. Image pixels, crop coordinates and camera moves are withheld from the writer, single-scene editor and reviewer. The reader sees the selected region and can zoom locally. A short caption may lack the data needed for an explanation. Check the paper before you add a number.
 
 从原图起稿时，写作接口能读到标题和所选的图注等文字。模型看不到曲线、表格像素或特写位置。图注信息不足时请核对正文，勿让模型猜测数值。
 
 ## Pick a connection
 
-Start the local site with `npm ci` followed by `npm run studio`. In **Studio**, choose a writer. In **Check**, choose a reviewer, reuse the writer or paste a reply. A test sends a short synthetic request for a JSON response, which may still incur cost. A successful test says nothing about the reliability of long outputs.
+Start the local site with `npm ci` followed by `npm run studio`. In **Studio**, choose a writer. In **Check**, choose a reviewer, reuse the writer or paste a reply. In **Edit → Rewrite scene**, you can use a third model. A test sends a short synthetic request for a JSON response, which may still incur cost. A successful test says nothing about the reliability of long outputs.
 
 | Provider in Studio | CLI provider | Interface | Optional environment key |
 | --- | --- | --- | --- |
@@ -41,6 +42,7 @@ Live checks used MLX both directly and through its local chat-completions server
 - Use a base like `https://gateway.example.org/v1`, with no method path, credentials, query string or fragment. Remote hosts must use public HTTPS. Local endpoints use HTTP on `127.0.0.1` or `localhost`, a port ≥ 1024, and either `/v1` or the root. Remote redirects and LAN endpoints are blocked. The server does not use a corporate proxy configuration automatically.
 - A compatible environment key is used only for its matching configured base. Changing the address clears a typed key. Provider selection is explicit. No paid fallback or silent retry runs after an error.
 - The confirmation shows the model, destination, instructions and selected material. A draft sends a title and 1–4 excerpts with page numbers, diagram hints and any detected condition pairs. A review includes only the chosen scene data, evidence, film title and mechanical checks. Figure pixels and local PDF bytes stay on your computer. Disclosure of source **text** still matters.
+- A single-scene rewrite sends the instructions, language, illustration category and one excerpt, with any condition pairs derived from that excerpt. Explain and shorten modes also send the heading and narration being edited. Earlier suggestions, other scenes, the paper title and PDF regions are excluded. A fresh request sends one prompt. [Try comparing approaches](evaluation/takes.md).
 - A local gateway can itself call the cloud. Inspect its configuration. Provider settings such as `store: false` do not establish a universal retention guarantee. [Read the data flow](../SECURITY.md).
 
 For the CLI, provide credentials via a trusted environment or a secret manager. Replace `MODEL_ID`. Use `--prompt` to see the request without invoking a model. Do not include a secret in the model ID or URL.

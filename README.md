@@ -15,6 +15,7 @@ CiteMotion is a local-first video studio, player and CLI. It turns a PDF or sele
 1. [Open the free demo](https://zzk5992-stack.github.io/CiteMotion/?lang=en). Choose a path and press **Reveal**. Swipe up or use ↓ to change papers.
 2. [Change the stride](https://zzk5992-stack.github.io/CiteMotion/?story=patch&lang=en). With 336 points, a window of 16 and stride 8, flip padding to see why a count can change from 41 to 42.
 3. [Pick three figures from a sample PDF](https://zzk5992-stack.github.io/CiteMotion/?lang=en&view=studio&sample=figures). Click **Build draft** and try **Zoom or highlight**. Export an **Interactive file** that your reading group can open offline.
+4. [Pick the clearer explanation for each shot](https://zzk5992-stack.github.io/CiteMotion/?lang=en&view=studio&sample=compare). Can you spot the lost qualifier or the unexpected language switch? These are two saved runs on fictional material. Reveal the sources and keep your favorite lines.
 
 The public demo uses no API key. It reads documents in your browser and can copy a prompt for any chat app. The six bilingual films are edited examples with original diagrams and synthetic voices. The sample PDF contains invented teaching data. Actual automatic drafts vary.
 
@@ -43,6 +44,7 @@ Open [127.0.0.1:7860](http://127.0.0.1:7860/?lang=en&view=studio). On later visi
 | --- | --- |
 | Read | Import PDF, TXT, Markdown, story JSON or an arXiv ID. Pin up to four excerpts and set their order. |
 | Write | Keep source wording, paste a response from another chat app, or use Ollama, Apple MLX, OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter or a compatible endpoint. |
+| Rewrite | Switch models for one shot. Start from the cited text alone or simplify your existing narration. Preview up to three proposals before committing a change. |
 | Check | Inspect source links, numbers, units and conditions. Compare drafts or ask a second model to review one scene. The reviewer cannot rewrite your draft. |
 | Illustrate | Choose a supported chart or animation, highlight the passage, or frame a figure on the referenced page. Bring a voice track, synthesize locally or choose a separate speech API. |
 | Watch & share | Add your film to the queue. Export MP4 / WebM, interactive HTML, SRT, PNG or editable JSON. The CLI renders MP4 with FFmpeg. |
@@ -64,7 +66,11 @@ To start from a graph, try `npm run cli -- inspect paper.pdf --figures --out out
 
 ## How much can you trust the model?
 
-On six new papers, a local 4-bit Qwen3.5 9B produced **5 usable JSON drafts and 4 parseable reviews**. Median draft latency was 8.48 s across the five completed requests. One generated explanation dropped both “relative” and “top-1”. New checks catch this particular example on replay. We have no matched cloud-model comparison.
+[**Try a four-scene comparison**](https://zzk5992-stack.github.io/CiteMotion/?lang=en&view=studio&sample=compare). The same local model wrote one full draft and a second version one scene at a time. The choices are shuffled for each shot. [See the inputs, errors and two timings, or repeat with your API](docs/evaluation/takes.md).
+
+[![A choice of two explanations against the same evidence. The unedited model output includes a stray Chinese word.](docs/assets/compare-en.png)](https://zzk5992-stack.github.io/CiteMotion/?lang=en&view=studio&sample=compare)
+
+On six new papers, a local 4-bit Qwen3.5 9B produced **5 parseable drafts and 4 parseable reviews**. Median draft latency was 8.48 s across the five completed requests. One generated explanation dropped both “relative” and “top-1”. New checks catch this particular example on replay. We have no matched cloud-model comparison.
 
 Most automatically selected scenes in that small run used highlighted passages. Cinematic examples take editorial work. Check the source, especially for dense tables, prior work, dataset names or causal language. The checks cannot establish scientific truth. [Read the failures, per-paper records and reproduction steps](docs/evaluation/README.md).
 

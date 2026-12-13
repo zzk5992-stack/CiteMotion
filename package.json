@@ -1,6 +1,6 @@
 {
   "name": "citemotion",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Turn a paper into an interactive, source-linked short. Review each claim before it moves.",
   "type": "module",
   "private": true,

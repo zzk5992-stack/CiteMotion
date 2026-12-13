@@ -1,6 +1,6 @@
 # What a local 9B model got wrong
 
-[See the separate PDF figure evaluation and the ViT budget comparison](figures.md)
+[Choose between two recorded drafts](https://zzk5992-stack.github.io/CiteMotion/?lang=en&view=studio&sample=compare) · [One-scene rewrites and fixed synthetic input](takes.md) · [See the separate PDF figure evaluation and the ViT budget comparison](figures.md)
 
 Can a small local model produce a paper short that is ready to publish? **Plan for an edit.** In one six-paper check, five drafts could be parsed and four returned a parseable review too. A plausible sentence still dropped important conditions. There is no paired cloud run, human rating panel, accuracy estimate or study of learning outcomes here.
 

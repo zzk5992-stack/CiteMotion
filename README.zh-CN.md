@@ -15,6 +15,7 @@
 1. [打开演示页](https://zzk5992-stack.github.io/CiteMotion/?lang=zh)，选一条路线，点「揭晓」。手机向上滑，电脑按 ↓ 切换论文。
 2. [试试 PatchTST](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&story=patch)，把输入长度固定在 336，窗口长度 16，步长 8。勾选、取消末尾补齐，看看为什么会差一个窗口。
 3. [从示例 PDF 里挑三张图表](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&view=studio&sample=figures)，点「生成图注分镜」，再试试「特写或标注」。选择「导出 → 离线互动短片」，对方用浏览器打开文件就能跟着操作。
+4. [试着逐镜挑稿](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&view=studio&sample=compare)。同一段原文，两种讲法，先选再看来源。第 3 镜有两个不同的比较对象，第 4 镜里有一版少了一个限定词。
 
 公开页无需注册或密钥。PDF 在浏览器内解析，支持复制提示词到常用对话工具再粘贴回复。六篇论文各有中英两版，样片单独编排，使用原创示意图和合成配音。示例 PDF 使用虚构教学数据。自动生成的初稿质量因论文和模型而异。
 
@@ -43,6 +44,7 @@ npm run studio
 | --- | --- |
 | 选材 | 导入 PDF、TXT、Markdown、项目 JSON 或 arXiv 编号。挑选 1 至 4 段材料并排序。 |
 | 起稿 | 保留原文，自行改写，粘贴外部模型的回答，或接入 Ollama、Apple MLX、OpenAI、Anthropic、Gemini、DeepSeek、OpenRouter 及兼容接口。 |
+| 单镜改写 | 只重写拿不准的一镜。可以单独换模型，从选段重写、讲得通俗些或缩短讲解。对照最近三条建议再决定。 |
 | 核对 | 逐镜查看页码、数字、单位和实验条件。同样的材料可换模型生成、对比，也可以单独指定复核模型。复核只给建议。 |
 | 配图配音 | 使用程序图示、原文聚焦，或在引用页框选原图。可以导入录音、用本机语音模型，也可以单独选择语音 API。 |
 | 刷片与分享 | 自制片可以加入播放队列。导出 MP4、WebM、互动 HTML、SRT、PNG 或可编辑 JSON。命令行版用 FFmpeg 编码 MP4。 |
@@ -63,6 +65,10 @@ npm run cli -- render examples/zh/social.json --out out/social.mp4 --short 1080 
 从自己的论文提取图表可运行 `npm run cli -- inspect paper.pdf --figures --out out/paper.json --sheet out/figures.png`。预览图含论文原图，请按分享权限妥善保管。再用 `npm run cli -- draft out/paper.json --lang zh --prompt` 查看将发送的材料。[完整示例](docs/guide.md#command-line)
 
 ## 本地小模型够用吗？
+
+[**用四个镜头试一次**](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&view=studio&sample=compare)。同一个模型整片起稿和逐镜写各做了一版，使用虚构的鸟鸣分类材料。每一镜随机排列，选完可以把喜欢的讲解合进同一条片子。[查看两组原始输出、耗时和复测方法](docs/evaluation/takes.md)。
+
+[![逐镜选稿，判断哪个版本说清了相对提升和持平各自的比较对象](docs/assets/compare-zh.png)](https://zzk5992-stack.github.io/CiteMotion/?lang=zh&view=studio&sample=compare)
 
 在第二批六篇新论文上，本机 4 位量化 Qwen3.5 9B 有 **5 篇生成了可解析初稿，4 篇同时拿到格式有效的复核结果**。五次成功起稿的耗时中位数为 8.48 秒。有一镜省略了「相对」和「top-1」两个限定。修订后的规则能在回放中发现这个案例。还没有同条件的云端模型对照。
 
