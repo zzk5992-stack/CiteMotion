@@ -11,6 +11,29 @@ export function selectedOnly(story: Story): Story {
     paper: { ...story.paper, evidence: story.paper.evidence.filter((e) => ids.has(e.id)) },
   };
 }
+// Redrafting narration may reorder the selected excerpts. Camera moves
+// follow an unchanged source/crop, never just an index in the timeline.
+export function retainFocus(previous: Story, next: Story) {
+  if (!previous.paper.sha256 || previous.paper.sha256 !== next.paper.sha256) return next;
+  for (const scene of next.scenes) {
+    const current = scene.art;
+    if (current.kind !== 'figure' || current.focus) continue;
+    const evidence = evidenceOf(next, scene);
+    const matches = previous.scenes.filter((s) => {
+      if (s.art.kind !== 'figure' || s.evidence !== scene.evidence) return false;
+      const from = evidenceOf(previous, s);
+      return (
+        from.page === evidence.page &&
+        from.text === evidence.text &&
+        JSON.stringify(s.art.region) === JSON.stringify(current.region)
+      );
+    });
+    if (matches.length !== 1) continue;
+    const old = matches[0].art;
+    if (old.kind === 'figure' && old.focus) current.focus = { ...old.focus };
+  }
+  return next;
+}
 export function toRequest(story: Story): RequestPlan {
   return {
     paper: story.paper,

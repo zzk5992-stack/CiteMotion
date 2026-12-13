@@ -116,7 +116,18 @@ async function offline(p: Page, kind: 'figures' | 'curated' | 'edited' | 'custom
   await viewer.locator('.picture').waitFor();
   const pack = JSON.parse((await viewer.locator('#film-data').textContent())!);
   if (kind === 'figures') {
-    assert.equal(pack.clips.length, 1);
+    assert.equal(pack.clips.length, 3);
+    assert.deepEqual(
+      pack.story.paper.evidence.map((s: { page: number }) => s.page),
+      [1, 2, 2],
+    );
+    assert.equal(pack.story.scenes[0].art.focus.mode, 'highlight');
+    await viewer.locator('.lens-map').click();
+    assert.equal(await viewer.locator('.lens-control output').innerText(), '2.0×');
+    await viewer.locator('[data-magnify]').fill('35');
+    assert.equal(await viewer.locator('.lens-control output').innerText(), '3.5×');
+    await viewer.locator('[data-reset]').click();
+    assert.equal(await viewer.locator('.lens-control output').innerText(), '1.0×');
     assert.ok(pack.clips[0][1].startsWith('data:image/png;base64,'));
     assert.ok(!data.includes('application/pdf;base64'));
     assert.equal(pack.voice, undefined);
@@ -229,23 +240,42 @@ async function staticSite() {
   );
   await click('[data-gallery]');
   await idle(page);
-  assert.equal(await page.locator('[data-figure]').count(), 1);
+  assert.equal(await page.locator('[data-figure]').count(), 3);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.ok(await l('[data-use-figures]').isDisabled());
-  await click('[data-figure]');
+  await click('[data-figure="1"]');
+  await click('[data-figure="0"]');
+  assert.equal(await l('[data-figure="0"] .number').innerText(), '2');
+  await click('[data-clear]');
+  assert.ok(await l('[data-use-figures]').isDisabled());
+  await click('[data-figure="0"]');
+  await click('[data-figure="2"]');
+  await click('[data-figure="1"]');
   await click('[data-use-figures]');
   await idle(page);
   assert.equal(await l('[name=heading]').inputValue(), 'Figure 1');
   assert.match(await l('[name=narration]').inputValue(), /synthetic crossing/);
   await click('[data-generate]');
   const guessed = parseStory(JSON.parse(await readFile(await download(page, '[data-json]'), 'utf8')));
-  assert.equal(guessed.scenes.length, 1);
+  assert.deepEqual(
+    guessed.scenes.map((s) => s.title),
+    ['Figure 1', 'Table 1', 'Figure 2'],
+  );
   assert.equal(guessed.scenes[0].art.kind, 'figure');
   await click('[data-crop]');
   await idle(page);
   await click('[data-use-fig]');
+  await click('[data-focus]');
+  await l('.lens-map').press('ArrowRight');
+  await l('[data-magnify]').fill('24');
+  await click('[value=highlight]');
+  await click('[data-use-focus]');
+  await l('[name=angle]').selectOption('results');
+  await click('[data-generate]');
   const json = await download(page, '[data-json]');
-  assert.equal(parseStory(JSON.parse(await readFile(json, 'utf8'))).scenes[0].art.kind, 'figure');
+  const figure = parseStory(JSON.parse(await readFile(json, 'utf8'))).scenes[0].art;
+  assert.ok(figure.kind === 'figure');
+  assert.deepEqual(figure.focus, { x: 0.55, y: 0.5, zoom: 2.4, mode: 'highlight' });
   await click('[data-panel=export]');
   await offline(page, 'figures');
   const png = await download(page, '[data-poster]');
@@ -284,6 +314,10 @@ async function staticSite() {
   assert.equal(await l('[name=heading]').inputValue(), 'Try a question');
   await click('[data-panel=export]');
   await offline(page, 'edited');
+  await page.goto(site + '?lang=zh&view=studio&sample=figures');
+  await l('[data-figure]').waitFor();
+  assert.equal(await page.locator('[data-figure]').count(), 3);
+  assert.ok(await l('[data-use-figures]').isDisabled());
   assert.ok(
     requests.every((v) => v.startsWith(site) && !v.includes('/api/')),
     'Static mode attempted an unintended request',

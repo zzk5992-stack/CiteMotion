@@ -17,7 +17,31 @@ test('a vector PDF can become a reviewed figure draft. Only caption text reaches
     hash = await digest(source);
   const paper = await readPdf(pdf, source);
   const [v, ...other] = await scanFigures(pdf, source, hash, make);
-  assert.equal(other.length, 0);
+  assert.deepEqual(
+    other.map((o) => [o.label, o.page, o.table]),
+    [
+      ['Figure 2', 2, false],
+      ['Table 1', 2, true],
+    ],
+  );
+  for (const [v, top, h] of [
+    [other[0], 195, 217],
+    [other[1], 542, 115],
+  ] as const) {
+    assert.ok(Math.abs(v.figure.y - top / 792) < 0.015);
+    assert.ok(Math.abs(v.figure.h - h / 792) < 0.015);
+  }
+  const ordered = extractive({
+    ...withFigures(paper, [other[1], v, other[0]]),
+    lang: 'en',
+    angle: 'results',
+  });
+  assert.deepEqual(
+    ordered.scenes.map((q) => q.title),
+    ['Table 1', 'Figure 1', 'Figure 2'],
+  );
+  assert.deepEqual(figurePages(ordered), [2, 1]);
+  requireGrounded(ordered);
   assert.equal(v.label, 'Figure 1');
   assert.equal(v.page, 1);
   assert.match(v.text, /synthetic crossing/);

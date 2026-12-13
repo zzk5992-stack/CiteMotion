@@ -120,7 +120,7 @@ export async function arxivPdf(id: string, signal?: AbortSignal) {
     method: 'GET',
     headers: {
       Accept: 'application/pdf',
-      'User-Agent': 'CiteMotion/0.1 (+https://github.com/zzk5992-stack/CiteMotion)',
+      'User-Agent': 'CiteMotion/0.2 (+https://github.com/zzk5992-stack/CiteMotion)',
     },
     signal,
     limit: maxBytes,

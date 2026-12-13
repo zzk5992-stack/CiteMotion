@@ -22,6 +22,14 @@ export const regionSchema = z
   .strictObject({ x: unit, y: unit, w: unit.min(0.02), h: unit.min(0.02) })
   .refine((r) => r.x + r.w <= 1.000001 && r.y + r.h <= 1.000001, 'Region lies outside the page');
 export type Region = z.infer<typeof regionSchema>;
+// The focus belongs to the selected crop. It never grants access to another part of a page.
+const lensSchema = z.strictObject({
+  x: unit,
+  y: unit,
+  zoom: z.number().finite().min(1).max(4),
+  mode: z.enum(['zoom', 'highlight']).optional(),
+});
+export type Lens = z.infer<typeof lensSchema>;
 
 export const evidenceSchema = z.strictObject({
   id: z.int().positive().max(10000),
@@ -56,7 +64,7 @@ export type Paper = z.infer<typeof paperSchema>;
 const decimal = z.string().regex(/^(?:0|[1-9]\d{0,8})(?:\.\d{1,6})?$/);
 const row = z.strictObject({ label: text(38), value: decimal });
 export const artSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('figure'), region: regionSchema }),
+  z.strictObject({ kind: z.literal('figure'), region: regionSchema, focus: lensSchema.optional() }),
   z.strictObject({ kind: z.literal('obstacles') }),
   z.strictObject({ kind: z.literal('tradeoff') }),
   z.strictObject({ kind: z.literal('scores') }),

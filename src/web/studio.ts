@@ -20,6 +20,7 @@ export function mountStudio(
     sample: Story;
     draft?: Story;
     exporting?: boolean;
+    galleryExample?: boolean;
     assets?: Assets;
     watch: (id: string) => void;
   },
@@ -166,7 +167,7 @@ export function mountStudio(
   player.frames = ws.frames;
   player.draw();
   if (ws.index) player.goto(ws.index);
-  sources(source, ctx);
+  sources(source, ctx, init.galleryExample);
   summary();
   aside();
   if (init.exporting) requestAnimationFrame(() => mobileTo(right));

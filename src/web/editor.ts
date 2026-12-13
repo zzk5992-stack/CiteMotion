@@ -101,7 +101,7 @@ export function editPanel(box: HTMLElement, ctx: Context, player: Player, refres
     scene.art = opts.items[Number(select.value)];
     ws.invalidate();
     refresh();
-    notify();
+    ctx.aside();
   };
   on(box, '[data-tone]', (b) => {
     s.palette = b.dataset.tone as typeof s.palette;

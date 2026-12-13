@@ -131,7 +131,7 @@ function review(ctx: Context, indices: number[]) {
   }
 }
 
-export function sources(box: HTMLElement, ctx: Context) {
+export function sources(box: HTMLElement, ctx: Context, galleryExample = false) {
   const { ws, jobs } = ctx,
     p = ws.plan;
   const update = () => sources(box, ctx);
@@ -154,7 +154,9 @@ export function sources(box: HTMLElement, ctx: Context) {
  <button class="accent generate" data-generate>${icon('video')}${basic ? tr('Make a reading draft', '生成摘读分镜') : ws.author.mode === 'paste' ? tr('Open prompt', '打开提示词') : tr('Generate storyboard', '生成讲解与分镜')}</button>
  `;
   on(box, '[data-gallery]', () => findIllustrations(ctx));
-  pdfPicker(box, (title, action) => {
+  const sample = pdfPicker(box, (title, action) => {
+    const showGallery = galleryExample;
+    galleryExample = false;
     ctx.stop();
     void jobs.run(title, action, (loaded) => {
       if (loaded.file && loaded.paper.sha256) ws.attachPaper(loaded.file, loaded.paper.sha256);
@@ -164,6 +166,10 @@ export function sources(box: HTMLElement, ctx: Context) {
         ws.replace(extractive(plan), tr('Source excerpts', '原文摘读'));
         ws.plan = plan;
         ctx.show();
+        if (showGallery && loaded.file) {
+          queueMicrotask(() => findIllustrations(ctx));
+          return;
+        }
         toast(
           tr(
             'Source ready. Check the selected excerpts before generating.',
@@ -173,9 +179,10 @@ export function sources(box: HTMLElement, ctx: Context) {
       }
     });
   });
+  if (galleryExample) sample();
   el<HTMLSelectElement>('[name=angle]', box).onchange = (e) => {
     p.angle = (e.currentTarget as HTMLSelectElement).value as RequestPlan['angle'];
-    p.picks = undefined;
+    if (!passages(p).some((e) => e.figure)) p.picks = undefined;
     update();
   };
   el<HTMLSelectElement>('[name=lang]', box).onchange = (e) => {

@@ -990,3 +990,24 @@
     font-size: 12px;
   }
 }
+
+.lens-map {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(18svh, 140px);
+  margin: 0 auto;
+  background: white;
+  cursor: crosshair;
+  touch-action: none;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #21372021;
+}
+.lens-control input {
+  width: 100%;
+  min-height: 22px;
+}
+.lens-control .range {
+  margin: 10px 0 0;
+}

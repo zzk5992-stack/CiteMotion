@@ -1,5 +1,14 @@
 import { evidenceOf, regionSchema, type Region } from '../core/story.ts';
-import { pageKey, pageImages, figurePages, type PageImage } from '../core/figures.ts';
+import { lensControl } from './lens.ts';
+import { detailArea, drawHighlight } from '../renderer/figure.ts';
+import {
+  pageKey,
+  pageImages,
+  figurePages,
+  figureImage,
+  sourceRect,
+  type PageImage,
+} from '../core/figures.ts';
 import { maxBytes } from '../core/extract.ts';
 import { clamp } from '../core/time.ts';
 import { tr, modal, on, el, toast, icon } from './ui.ts';
@@ -34,6 +43,75 @@ export function bindRegion(box: HTMLElement, ctx: Context) {
   if (!hash) return;
   const page = evidenceOf(story, scene).page;
   const key = pageKey(hash, page);
+  on(box, '[data-focus]', () => {
+    const art = scene.art;
+    const image = figureImage(story, scene, ws.frames);
+    if (!image || art.kind !== 'figure') return;
+    ctx.stop();
+    const dialog = modal(
+      tr('Guide the viewer', '设置镜头重点'),
+      `
+     <div class="focus-mode"><label><input type="radio" name="effect" value="zoom" ${art.focus?.mode !== 'highlight' ? 'checked' : ''}>${tr('Zoom and return', '推近再拉回')}</label>
+     <label><input type="radio" name="effect" value="highlight" ${art.focus?.mode === 'highlight' ? 'checked' : ''}>${tr('Highlight on full figure', '在全图中标注')}</label></div>
+     <p class="hint">${tr('Drag on the thumbnail. Keep axes and legends visible when comparing results.', '拖动下方缩略图选择重点。对比结果时，建议保留坐标轴和图例。')}</p>
+     <div class="focus-preview"><canvas width="626" height="495" aria-label="${tr('Detail preview', '特写预览')}"></canvas></div>
+     <div data-focus-pick></div>
+     <div class="modal-actions"><button class="bordered" data-no-focus>${tr('Full figure only', '只看全图')}</button><button class="dark" data-use-focus>${tr('Apply to scene', '应用到镜头')}</button></div>`,
+    );
+    const c = el<HTMLCanvasElement>('.focus-preview canvas', dialog);
+    const pixels = sourceRect(image, art.region);
+    let focus = art.focus ?? { x: 0.5, y: 0.5, zoom: 2 };
+    const preview = () => {
+      const mark = el<HTMLInputElement>('[value=highlight]', dialog).checked;
+      const area = detailArea(pixels.w, pixels.h, focus);
+      const v = mark ? { x: 0, y: 0, w: 1, h: 1 } : area;
+      const g = c.getContext('2d')!;
+      const w = pixels.w * v.w,
+        h = pixels.h * v.h;
+      const size = Math.min(c.width / w, c.height / h);
+      g.clearRect(0, 0, c.width, c.height);
+      g.drawImage(
+        image.image,
+        pixels.x + pixels.w * v.x,
+        pixels.y + pixels.h * v.y,
+        w,
+        h,
+        (c.width - size * w) / 2,
+        (c.height - size * h) / 2,
+        size * w,
+        size * h,
+      );
+      if (mark)
+        drawHighlight(
+          g,
+          { x: (c.width - size * w) / 2, y: (c.height - size * h) / 2, w: size * w, h: size * h },
+          area,
+          1,
+        );
+      el('[data-focus-pick] .range span', dialog).firstChild!.textContent = mark
+        ? tr('Focus scale ', '标注范围 ')
+        : tr('Magnification ', '放大倍数 ');
+    };
+    dialog.querySelectorAll<HTMLInputElement>('[name=effect]').forEach((b) => (b.onchange = preview));
+    lensControl(el('[data-focus-pick]', dialog), image, art.region, focus, (value) => {
+      focus = value;
+      preview();
+    });
+    preview();
+    const save = (use: boolean) => {
+      if (use && focus.zoom > 1)
+        art.focus = {
+          ...focus,
+          mode: el<HTMLInputElement>('[value=highlight]', dialog).checked ? 'highlight' : 'zoom',
+        };
+      else delete art.focus;
+      dialog.close();
+      ws.invalidate();
+      ctx.show();
+    };
+    on(dialog, '[data-use-focus]', () => save(true));
+    on(dialog, '[data-no-focus]', () => save(false));
+  });
   const show = (image: PageImage) => {
     picker(image, page, scene.art.kind === 'figure' ? scene.art.region : undefined, (region) => {
       scene.art = { kind: 'figure', region };
@@ -86,7 +164,13 @@ export function cropField(ctx: Context) {
   const story = ws.story,
     e = evidenceOf(story, story.scenes[ws.index]);
   if (!story.paper.sha256) return '';
-  return `<div class="crop-action"><input type="file" hidden name="relink" accept=".pdf,application/pdf"><button class="soft" data-crop>${icon('page', 16)} ${ws.paperFile() ? tr('Frame a figure on p. ' + e.page, '框选原文第 ' + e.page + ' 页的图表') : tr('Attach the original PDF', '关联原始 PDF')}</button></div>`;
+  const scene = story.scenes[ws.index],
+    art = scene.art;
+  const focus =
+    art.kind === 'figure' && figureImage(story, scene, ws.frames)
+      ? `<button class="bordered" data-focus>${icon('search', 16)} ${art.focus ? (art.focus.mode === 'highlight' ? tr('Edit highlight', '编辑标注') : tr('Close-up · ', '特写 · ') + art.focus.zoom.toFixed(1) + '×') : tr('Zoom or highlight', '特写或标注')}</button>`
+      : '';
+  return `<div class="crop-action"><input type="file" hidden name="relink" accept=".pdf,application/pdf"><button class="soft" data-crop>${icon('page', 16)} ${ws.paperFile() ? tr('Frame a figure on p. ' + e.page, '框选原文第 ' + e.page + ' 页的图表') : tr('Attach the original PDF', '关联原始 PDF')}</button>${focus}</div>`;
 }
 function picker(page: PageImage, n: number, prior: Region | undefined, apply: (r: Region) => void) {
   const d = modal(

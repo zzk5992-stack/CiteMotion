@@ -5,6 +5,8 @@ import { hits } from '../renderer/models.ts';
 import { routeRanking } from '../renderer/routes.ts';
 import { tr, el, on, esc, icon } from './ui.ts';
 import type { Player } from './player.ts';
+import { figureImage } from '../core/figures.ts';
+import { lensControl } from './lens.ts';
 
 export function tryIt(host: HTMLElement, story: Story, index: number, player: Player, curated = false) {
   const scene = story.scenes[index],
@@ -46,6 +48,22 @@ export function tryIt(host: HTMLElement, story: Story, index: number, player: Pl
   host.hidden = true;
   host.innerHTML = '';
   switch (art.kind) {
+    case 'figure': {
+      const page = figureImage(story, scene, player.frames);
+      if (!page) break;
+      wrap(
+        zh('Inspect the original figure', '放大查看原图'),
+        '<div data-lens></div>',
+        zh(
+          'Tap or drag in the overview. The film pauses so you can read the details.',
+          '点按缩略图或拖动选区，暂停放大。播放时恢复原镜头。',
+        ),
+      );
+      lensControl(el('[data-lens]', host), page, art.region, { x: 0.5, y: 0.5, zoom: 1 }, (lens) =>
+        player.try({ lens }),
+      );
+      break;
+    }
     case 'routes': {
       const n = art.count,
         best = routeRanking(n)[0];

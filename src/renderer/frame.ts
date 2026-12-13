@@ -1,6 +1,6 @@
 import { figureImage, type PageImage, type Frames } from '../core/figures.ts';
 import { drawFigure } from './figure.ts';
-import { type Story, type Scene, type Evidence, evidenceOf } from '../core/story.ts';
+import { type Story, type Scene, type Evidence, type Lens, evidenceOf } from '../core/story.ts';
 import { at, caption, clamp, easeOut } from '../core/time.ts';
 import { Paint, type Ctx } from './paint.ts';
 import { routes, type RouteInput } from './routes.ts';
@@ -10,6 +10,7 @@ import { noise } from './noise.ts';
 import { matched, changePlot, boundRange, combinePlot, freezePlot, graphPlot } from './patterns.ts';
 
 export type Interaction = {
+  lens?: Lens;
   bend?: number;
   balance?: number;
   route?: RouteInput;
@@ -70,7 +71,7 @@ function diagram(
   const art = s.art;
   switch (art.kind) {
     case 'figure':
-      drawFigure(d, e, art.region, p, page);
+      drawFigure(d, e, art, p, page, control?.lens);
       break;
     case 'obstacles':
       obstaclePlot(d, p, t, control?.bend);
@@ -246,7 +247,11 @@ export function paintFrame(
     d.halo(land ? 968 : 532, land ? 320 : 446, 544, b, 0.085);
     mark(d, story, index, land ? 552 : 665);
     heading(d, scene, p, land);
-    const captionKind = interactive ? d.tr('Sandbox', '调整示意') : labelForArt(scene.art, story.lang);
+    const captionKind = interactive?.lens
+      ? d.tr('Magnified detail', '原图细节')
+      : interactive
+        ? d.tr('Sandbox', '调整示意')
+        : labelForArt(scene.art, story.lang);
     const footer =
       (e.kind === 'note' ? d.tr('Reading note', '读文笔记') : d.tr('Excerpt', '原文选段')) +
       '   ·   ' +

@@ -12,6 +12,7 @@ import { serve, arxivPdf } from './server.ts';
 const usage = `CiteMotion · local research shorts
   npm run studio                  build and serve on http://127.0.0.1:7860
   npm run cli -- serve [--port 7860]
+  npm run cli -- sample --out out/toy.pdf
   npm run cli -- inspect PAPER.pdf
   npm run cli -- inspect PAPER.pdf --figures --out candidates.json --sheet review.png
   npm run cli -- draft candidates.json --picks 1,2 --out figures.story.json
@@ -102,7 +103,6 @@ async function main() {
     console.log(JSON.stringify({ destination: destination(c), ...r }));
     return;
   }
-  if (!file) throw new Error('Specify a file. Use --help for options.');
   const write = async (content: string | Buffer, path = v.out) => {
     if (!path) {
       if (typeof content === 'string') process.stdout.write(content);
@@ -114,6 +114,12 @@ async function main() {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, content, { flag: 'wx', mode: 0o600 });
   };
+  if (cmd === 'sample') {
+    if (file || !v.out || !/\.pdf$/i.test(v.out)) throw new Error('Use sample --out out/toy.pdf');
+    const { examplePdf } = await import('../core/example.ts');
+    return write(Buffer.from(examplePdf()));
+  }
+  if (!file) throw new Error('Specify a file. Use --help for options.');
   const json = (obj: unknown) => write(JSON.stringify(obj, null, 2) + '\n');
   async function read(limit = 1024 * 1024) {
     const info = await stat(file);

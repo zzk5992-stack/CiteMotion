@@ -56,9 +56,9 @@ async function read(blob: Blob, signal: AbortSignal, notify: (s: string) => void
 }
 export function pdfPicker(box: HTMLElement, load: Loader) {
   const input = el<HTMLInputElement>('input[type=file]', box);
-  on(box, '[data-input=sample]', () =>
-    readSource(new File([examplePdf()], 'example.pdf', { type: 'application/pdf' }), load),
-  );
+  const sample = () =>
+    readSource(new File([examplePdf()], 'example.pdf', { type: 'application/pdf' }), load);
+  on(box, '[data-input=sample]', sample);
   const drop = el('.drop', box);
   drop.onclick = () => input.click();
   input.onchange = () => {
@@ -132,6 +132,7 @@ export function pdfPicker(box: HTMLElement, load: Loader) {
       });
     });
   });
+  return sample;
 }
 export const inputBlock = () => `<div class="inputs">
  <button class="drop">${icon('upload', 21)} <span>${tr('Open a PDF or project', '导入 PDF 或项目')}<small>PDF · TXT · MD · JSON</small></span></button>

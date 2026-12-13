@@ -29,6 +29,7 @@ export function examplePdf() {
   text(81, 736, 13, 'CiteMotion   /   Teaching example', green, 'F2');
   text(438, 736, 10, 'SYNTHETIC DATA', green, 'F3');
   line(46, 709, 566, 709, 0.8, '.81 .86 .82');
+  const header = [...list];
   const title = 'Predicting a turn on a toy street';
   text(46, 659, 30, title, ink, 'F2');
   text(
@@ -78,17 +79,74 @@ export function examplePdf() {
   );
   line(46, 75, 566, 75, 0.8, '.81 .86 .82');
   text(46, 51, 10, 'CITEMOTION   /   ORIGINAL DEMO', muted, 'F3');
-  text(529, 51, 10, '01/01', muted, 'F3');
-  const content = list.join('\n') + '\n';
+  text(529, 51, 10, '01/02', muted, 'F3');
+  const pageOne = list.join('\n') + '\n';
+  list.length = 0;
+  list.push(...header);
+  text(46, 659, 30, 'Where does the forecast start?', ink, 'F2');
+  text(
+    46,
+    626,
+    12,
+    'The last observed position sets a boundary. Positions after it are unknown.',
+    muted,
+  );
+  const sand = '.987 .939 .847',
+    teal = '.023 .36 .30';
+  rect(46, 380, 520, 217, sand);
+  text(69, 557, 16, 'Observe', ink, 'F2');
+  text(69, 532, 22, '3.2 s', green, 'F2');
+  text(295, 557, 16, 'Predict', ink, 'F2');
+  text(295, 532, 22, '4.8 s', teal, 'F2');
+  for (let i = 0; i < 20; i++) {
+    const color = i < 8 ? ink : '.88 .37 .18';
+    const x = 72 + i * 23.5;
+    rect(x, 460, 18, 31, color);
+    line(x + 9, 451, x + 9, 442, 1, color);
+  }
+  line(257, 414, 257, 573, 1, muted);
+  dot(257, 475, 4, green);
+  text(73, 413, 10, 'HISTORY', green, 'F3');
+  text(295, 413, 10, 'UNKNOWN FUTURE', green, 'F3');
+  text(
+    46,
+    354,
+    11,
+    'Figure 2. Observe for 3.2 seconds, then predict 4.8 seconds on a synthetic street.',
+    muted,
+  );
+  text(46, 291, 11, 'Table 1. Mean error on toy streets only. Cedar 1.21 m, Spruce 0.94 m.', muted);
+  const accent = '.81 .92 .86';
+  rect(46, 135, 520, 38, accent);
+  for (const y of [250, 210, 135]) line(46, y, 566, y, 1.1, ink);
+  for (const [i, values] of [
+    ['Model', 'Mean error', 'Data'],
+    ['Cedar', '1.21 m', 'Synthetic'],
+    ['Spruce', '0.94 m', 'Synthetic'],
+  ].entries()) {
+    for (const [j, v] of values.entries())
+      text([62, 232, 415][j], 224 - i * 38, 15, v, ink, i === 0 ? 'F2' : 'F1');
+  }
+  text(46, 104, 11, 'These invented values are for the example only.', muted);
+  line(46, 75, 566, 75, 0.8, '.81 .86 .82');
+  text(46, 51, 10, 'CITEMOTION   /   ORIGINAL DEMO', muted, 'F3');
+  text(529, 51, 10, '02/02', muted, 'F3');
+  const pageTwo = list.join('\n') + '\n';
+  const page = (id: number) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> /Contents ${id} 0 R >>`;
+  const stream = (content: string) =>
+    '<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> /Contents 7 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 9 0 R] /Count 2 >>',
+    page(7),
     ...['Helvetica', 'Helvetica-Bold', 'Courier'].map(
       (f) => '<< /Type /Font /Subtype /Type1 /BaseFont /' + f + ' >>',
     ),
-    '<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream',
+    stream(pageOne),
     '<< /Title (' + title + ') /Author (CiteMotion contributors) >>',
+    page(10),
+    stream(pageTwo),
   ];
   let pdf = '%PDF-1.4\n';
   const offsets = ['0000000000 65535 f \n'];

@@ -13,7 +13,8 @@ import { requireGrounded, patchCount } from '../src/core/grounding.ts';
 import { poster } from '../src/local/encode.ts';
 import { newCanvas } from '../src/local/canvas.ts';
 import { at, duration, sceneStart, cues } from '../src/core/time.ts';
-import { needsPdf, pageImages, figurePages } from '../src/core/figures.ts';
+import { animatedFocus, detailArea } from '../src/renderer/figure.ts';
+import { needsPdf, pageImages, figurePages, sourceRect, pageKey, cropKey } from '../src/core/figures.ts';
 import { paintFrame } from '../src/renderer/frame.ts';
 import { hits } from '../src/renderer/models.ts';
 import { routeRanking } from '../src/renderer/routes.ts';
@@ -99,4 +100,72 @@ test('a mixed-language caption keeps the sign and decimal value in one cue', () 
   assert.equal(rows.map((r) => r.text).join(''), line);
   const more = cues({ ...library[0].zh.scenes[0], narration: '很'.repeat(31) + '🌕第二句继续' });
   assert.ok(more.some((r) => r.text.includes('🌕')));
+});
+
+test('a close-up returns to context and stays within the authorized crop for all page shapes', () => {
+  const region = { x: 0.101, y: 0.201, w: 0.501, h: 0.501 };
+  for (const [width, height] of [
+    [5, 500],
+    [600, 14],
+    [2200, 1580],
+    [400, 400],
+  ]) {
+    for (const x of [0, 0.3, 0.9, 1])
+      for (const y of [0, 0.23, 1]) {
+        const focus = { x, y, zoom: 4 };
+        assert.equal(animatedFocus(focus, 0).zoom, 1);
+        assert.equal(animatedFocus(focus, 1).zoom, 1);
+        assert.equal(animatedFocus(focus, 0.6).zoom, 4);
+        for (const p of [0.01, 0.2, 0.58, 0.96]) {
+          const r = detailArea(width, height, animatedFocus(focus, p));
+          assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.w <= 1.000001 && r.y + r.h <= 1.000001);
+          assert.ok(r.w >= 0.24999 && r.h >= 0.24999);
+        }
+      }
+  }
+  for (const change of [{ zoom: 5 }, { zoom: 0.95 }, { x: -0.1 }, { y: 1.1 }, { mode: 'invalid' }]) {
+    assert.equal(
+      artSchema.safeParse({ kind: 'figure', region, focus: { x: 0, y: 0.3, zoom: 2, ...change } })
+        .success,
+      false,
+    );
+  }
+  const page = { image: make(600, 500), width: 600, height: 500 };
+  assert.deepEqual(sourceRect(page, region), { x: 61, y: 101, w: 300, h: 250 });
+  assert.deepEqual(sourceRect({ ...page, cropped: true }, region), { x: 0, y: 0, w: 600, h: 500 });
+});
+test('off-crop pixels do not affect the exported moving focus or still highlight', () => {
+  const story = structuredClone(library[0].en);
+  story.paper.sha256 = '0'.repeat(64);
+  const first = story.scenes[0],
+    page = story.paper.evidence.find((e) => e.id === first.evidence)!.page;
+  const region = { x: 0.25, y: 0.25, w: 0.5, h: 0.5 };
+  const source = make(160, 120),
+    ctx = source.getContext('2d')!;
+  const cropped = make(80, 60);
+  for (const mode of ['zoom', 'highlight'] as const) {
+    first.art = { kind: 'figure', region, focus: { x: 1, y: 0, zoom: 3, mode } };
+    const full = new Map([
+      [pageKey(story.paper.sha256, page), { image: source, width: 160, height: 120, make }],
+    ]);
+    const clip = new Map([
+      [
+        cropKey(story.paper.sha256, page, region),
+        { image: cropped, width: 80, height: 60, cropped: true as const },
+      ],
+    ]);
+    const render = (frames: import('../src/core/figures.ts').Frames) =>
+      hash(poster(story, first.seconds * 0.55, 'portrait', 360, frames));
+    const results = new Set<string>();
+    for (const tone of ['#f00', '#0f0']) {
+      ctx.fillStyle = tone;
+      ctx.fillRect(0, 0, 160, 120);
+      ctx.fillStyle = '#23445c';
+      ctx.fillRect(40, 30, 80, 60);
+      cropped.getContext('2d')!.drawImage(source, 40, 30, 80, 60, 0, 0, 80, 60);
+      results.add(render(new Map([...full.entries()].map(([key, image]) => [key, { ...image }]))));
+      results.add(render(clip));
+    }
+    assert.equal(results.size, 1);
+  }
 });

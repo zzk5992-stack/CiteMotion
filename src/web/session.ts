@@ -1,6 +1,6 @@
 import { audioSignature, sampleTrack } from '../core/catalog.ts';
 import type { Story } from '../core/story.ts';
-import { toRequest } from '../core/edit.ts';
+import { retainFocus, toRequest } from '../core/edit.ts';
 import { type ModelUse, type RequestPlan, type ReviewResult } from '../core/planner.ts';
 import { blank, choose, type ModelState } from './connections.ts';
 import { local } from './api.ts';
@@ -71,6 +71,7 @@ export class Workspace {
       : undefined;
   }
   replace(story: Story, label: string, use?: ModelUse, retainSelection = false) {
+    if (retainSelection) story = retainFocus(this.story, structuredClone(story));
     if (JSON.stringify(this.story) !== JSON.stringify(story)) {
       this.previous.unshift({ story: this.story, label: this.label, use: this.use });
       this.previous.length = Math.min(this.previous.length, 6);

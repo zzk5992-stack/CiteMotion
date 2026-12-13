@@ -1,7 +1,7 @@
 import { requireGrounded } from '../core/grounding.ts';
 import { selectedOnly } from '../core/edit.ts';
 import { parseStory, evidenceOf, type Story } from '../core/story.ts';
-import { cropKey, figureImage, requirePages, type PageImage } from '../core/figures.ts';
+import { cropKey, figureImage, requirePages, sourceRect, type PageImage } from '../core/figures.ts';
 import type { Workspace } from './session.ts';
 
 export type Track = { blob: Blob; ext: string; ai: boolean };
@@ -47,12 +47,8 @@ export async function pack(
     const r = scene.art.region;
     const key = cropKey(story.paper.sha256, evidenceOf(story, scene).page, r);
     if (clips.has(key)) continue;
-    const { image, width: w, height: h } = page;
-    const x = page.cropped ? 0 : Math.ceil(r.x * w),
-      y = page.cropped ? 0 : Math.ceil(r.y * h);
-    const width = page.cropped ? w : Math.floor((r.x + r.w) * w) - x,
-      height = page.cropped ? h : Math.floor((r.y + r.h) * h) - y;
-    if (width < 1 || height < 1) throw new Error('The selected area is too small. / 选区太小。');
+    const { image } = page;
+    const { x, y, w: width, h: height } = sourceRect(page, r);
     const c = document.createElement('canvas');
     c.width = width;
     c.height = height;

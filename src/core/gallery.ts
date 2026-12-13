@@ -182,7 +182,9 @@ export function anchors(lines: ReturnType<typeof pageLines>, view: number[], pag
           q.h > 0.0105 &&
           (q.text.length >= 37 || q.right - q.x > width * 0.68)) ||
         (/^\d+(?:\.\d+)+\.? +[A-Z]/.test(q.text) && !/\d%|\d\.\d+.*\d\.\d/.test(q.text)) ||
-        (q.h >= 0.015 && /^(?:\d+(?:\.\d+)*\.? +|[A-Z][a-z]{2,} +[A-Z])/.test(q.text)) ||
+        (q.h >= 0.015 &&
+          letters(q.text) >= 5 &&
+          /^(?:\d+(?:\.\d+)*\.? +|[A-Z][a-z]{2,} +[A-Z])/.test(q.text)) ||
         (q.top < 0.105 && /conference|published|review|under review|arxiv|accepted/i.test(q.text)),
     );
     // Include the last short line of a paragraph.
@@ -317,14 +319,18 @@ function ruledTable(pix: Pixels, a: Anchor, up: boolean) {
   const groups: { x: number; right: number; y: number; thickness: number }[] = [];
   const minWidth = (x2 - x1) * 0.39;
   for (let y = origin; up ? y > limit : y < limit; y += step) {
-    if (!groups.length && distance(y) > height * 0.045) return;
+    if (!groups.length && distance(y) > height * 0.055) return;
     let from = x1,
       bestX = x1,
       longest = 0;
     for (let x = x1; x <= x2; x++) {
       const pos = (y * width + x) * 4;
-      if (x !== x2 && data[pos + 3] > 180 && Math.max(data[pos], data[pos + 1], data[pos + 2]) < 228)
-        continue;
+      if (x !== x2 && data[pos + 3] > 180) {
+        // Skip light colored background bands and page decorations.
+        const dark = Math.min(data[pos], data[pos + 1], data[pos + 2]);
+        const light = Math.max(data[pos], data[pos + 1], data[pos + 2]);
+        if (light < 228 && (dark < 180 || light - dark <= 4)) continue;
+      }
       if (x - from > longest) {
         longest = x - from;
         bestX = from;
@@ -341,7 +347,7 @@ function ruledTable(pix: Pixels, a: Anchor, up: boolean) {
   }
   const lines = groups.filter((g) => g.thickness <= 4);
   const first = lines[0];
-  if (!first || distance(first.y) > height * 0.045) return;
+  if (!first || distance(first.y) > height * 0.055) return;
   let last = first;
   for (const line of lines.slice(1)) {
     if (Math.abs(line.y - last.y) > height * 0.27) break;
@@ -521,7 +527,7 @@ export async function scanFigures(
               width,
               height,
             );
-          bank.push({ ...card, thumbnail: { image, width, height } });
+          bank.push({ ...card, thumbnail: { image, width, height, cropped: true } });
         }
       }
       page.cleanup();

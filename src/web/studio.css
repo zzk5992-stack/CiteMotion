@@ -836,6 +836,13 @@ dialog.figure-dialog[open] {
   margin: 0 0 16px;
   color: var(--sub);
 }
+.gallery-list:has(article:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gallery-list:has(article:only-child) .preview-image,
+.gallery-list:has(article:only-child) canvas {
+  height: min(36svh, 285px);
+}
 .gallery-list article {
   min-width: 0;
 }
@@ -939,4 +946,63 @@ dialog.figure-dialog[open] {
   .gallery-note {
     margin-bottom: 8px;
   }
+}
+
+.crop-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.crop-action [data-crop] {
+  flex: 1 1 auto;
+  width: auto;
+}
+.crop-action [data-focus] {
+  flex: 1 0 auto;
+  width: auto;
+}
+.focus-preview {
+  margin: 14px auto;
+  background: #0c2933;
+  border-radius: 15px;
+  padding: 9px;
+}
+.focus-preview canvas {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: min(31svh, 300px);
+  margin: auto;
+}
+[data-focus-pick] {
+  padding: 10px 12px 6px;
+  background: var(--faint);
+  border-radius: 12px;
+}
+
+.focus-mode {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+.focus-mode label {
+  background: var(--faint);
+  border: 1px solid var(--edge);
+  padding: 9px;
+  flex: auto;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.focus-mode label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--light);
+}
+.focus-mode input {
+  accent-color: var(--accent);
 }
