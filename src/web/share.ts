@@ -57,6 +57,8 @@ export function sharing(box: HTMLElement, ctx: Context) {
  ${blocks ? `<button class="link" data-edit>${tr('Fix issues before rendering', '请先修正分镜问题')} ${icon('arrow', 15)}</button>` : ''}
  <button data-encode class="accent generate" ${blocks ? 'disabled' : ''}>${icon('video')} ${tr('Render video', '生成视频')}</button>
  <p class="hint">${tr('MP4 when available, WebM otherwise. 30 fps with burned-in captions. Video stays in this browser.', '优先 MP4，兼容时可回退到 WebM。30 帧，内嵌字幕，全程在浏览器渲染。')}</p>
+ <button class="bordered generate" data-html ${blocks ? 'disabled' : ''}>${icon('cursor', 17)} ${tr('Interactive file · HTML', '离线互动短片 · HTML')}</button>
+ <p class="hint">${tr('One file with the player, cited text, selected figure regions and optional audio. Open it in a browser, even offline.', '一个文件内含播放器、引用段落、框选图像和可选音轨。用浏览器打开，离线也能互动。')}</p>
  <div class="rule"></div><h3>${tr('Project & extras', '项目与素材')}</h3>
  <div class="row wrap"><button class="bordered tiny" data-save-json>${icon('download', 14)} JSON</button><button class="bordered tiny" data-captions>${tr('Subtitles', '字幕')} SRT</button>
  <button class="bordered tiny" data-poster ${blocks ? 'disabled' : ''}>${tr('Poster', '封面')} PNG</button></div>
@@ -173,6 +175,18 @@ export function sharing(box: HTMLElement, ctx: Context) {
         },
       );
     });
+  });
+  on(box, '[data-html]', () => {
+    const sound = !!box.querySelector<HTMLInputElement>('[name=withAudio]')?.checked;
+    ctx.stop();
+    void jobs.run(
+      tr('Packing an offline player', '打包离线播放器'),
+      async (signal) => {
+        const { portable } = await import('./portable.ts');
+        return portable(await pack(ws, signal, sound, true), signal);
+      },
+      (blob) => download(base + '.html', blob),
+    );
   });
   on(box, '[data-encode]', () => {
     const sound = box.querySelector<HTMLInputElement>('[name=withAudio]')?.checked ? track : undefined;

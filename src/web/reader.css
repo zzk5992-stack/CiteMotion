@@ -1,0 +1,113 @@
+@import './base.css';
+@import './watch.css';
+
+body {
+  padding: 0 max(16px, env(safe-area-inset-left)) 25px;
+}
+header,
+main,
+footer,
+#loading {
+  width: min(950px, 100%);
+  margin: 0 auto;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 20px 0;
+}
+header {
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 26px;
+}
+header a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  font-size: 21px;
+}
+header svg {
+  border-radius: 10px;
+}
+header span,
+#meta,
+#chapter-label,
+footer {
+  font-size: 13px;
+  font-weight: 640;
+  color: var(--sub);
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(260px, min(41%, max(310px, calc((100svh - 168px) * 0.5625)))) 1fr;
+  gap: clamp(26px, 4.5vw, 60px);
+  align-items: start;
+}
+#screen {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+}
+#article {
+  min-width: 0;
+}
+h1 {
+  font-size: clamp(24px, 3.6vw, 35px);
+  line-height: 1.2;
+  margin: 10px 0 15px;
+}
+#article #lab {
+  display: block;
+  margin: 16px 0;
+}
+#source,
+#chapter-label {
+  margin: 24px 0 8px;
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+#source p {
+  font-size: 15px;
+  line-height: 1.68;
+  margin-top: 9px;
+}
+#citation {
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 14px;
+}
+#chapters {
+  max-height: none;
+}
+footer {
+  padding-top: 32px;
+  display: block;
+  font-size: 12px;
+}
+pre {
+  white-space: pre-wrap;
+  font-size: 11px;
+}
+@media (max-width: 710px) {
+  header {
+    padding: 10px 0;
+    margin-bottom: 14px;
+  }
+  main {
+    display: block;
+    max-width: 450px;
+  }
+  #screen {
+    position: static;
+    margin: auto;
+    width: min(100%, max(244px, calc((100svh - 204px) * 0.5625)));
+  }
+  #article {
+    margin-top: 20px;
+  }
+}

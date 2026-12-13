@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { serve } from '../src/local/server.ts';
 import { examplePdf } from '../src/core/example.ts';
@@ -100,6 +101,49 @@ async function download(p: Page, button: string) {
   await file.saveAs(path);
   return path;
 }
+async function offline(p: Page, kind: 'figures' | 'curated' | 'edited' | 'custom') {
+  const file = await download(p, '[data-html]');
+  const data = await readFile(file, 'utf8');
+  assert.ok(!data.includes('PRIVATE') && !data.includes(fakeKey) && !data.includes(api));
+  const viewer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  observe(viewer);
+  const external: string[] = [];
+  viewer.on('request', (r) => {
+    if (/^https?:/.test(r.url())) external.push(r.url());
+  });
+  await viewer.context().setOffline(true);
+  await viewer.goto(pathToFileURL(file).href);
+  await viewer.locator('.picture').waitFor();
+  const pack = JSON.parse((await viewer.locator('#film-data').textContent())!);
+  if (kind === 'figures') {
+    assert.equal(pack.clips.length, 1);
+    assert.ok(pack.clips[0][1].startsWith('data:image/png;base64,'));
+    assert.ok(!data.includes('application/pdf;base64'));
+    assert.equal(pack.voice, undefined);
+  }
+  if (kind === 'curated') {
+    assert.ok(pack.voice.startsWith('data:audio/'));
+    await viewer.locator('[data-choice="2"]').click();
+    await viewer.locator('[data-reveal]').click();
+    assert.match(await viewer.locator('.lab-tip').innerText(), /#17/);
+    await viewer.locator('[data-scene="1"]').click();
+    await viewer.waitForFunction(
+      () => Number((document.querySelector('.scrub input') as HTMLInputElement)?.value) > 12,
+    );
+  }
+  if (kind === 'custom') {
+    assert.ok(pack.ai && pack.voice.startsWith('data:audio/'));
+    assert.equal(pack.story.paper.evidence.length, 2);
+  }
+  if (kind === 'edited') {
+    assert.equal(await viewer.locator('script').count(), 2);
+    assert.equal(await viewer.locator('h1').innerText(), '</script><script>bad()</script>');
+  }
+  assert.equal(await viewer.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(external, []);
+  await viewer.close();
+  console.log('Offline player', kind, 'passed');
+}
 async function film(p: Page, sound: boolean) {
   await p.locator('[name=size]').selectOption('540');
   await p.locator('[data-encode]').click();
@@ -189,6 +233,7 @@ async function staticSite() {
   const json = await download(page, '[data-json]');
   assert.equal(parseStory(JSON.parse(await readFile(json, 'utf8'))).scenes[0].art.kind, 'figure');
   await click('[data-panel=export]');
+  await offline(page, 'figures');
   const png = await download(page, '[data-poster]');
   assert.ok((await stat(png)).size > 10000);
   await click('[data-keep]');
@@ -216,13 +261,15 @@ async function staticSite() {
   await click('[data-generate]');
   await l('[name=reply]').fill(
     JSON.stringify({
-      title: 'Mini',
+      title: '</script><script>bad()</script>',
       shortName: 'Local',
       scene1: { title: 'Try a question', narration: 'Can we check this snippet?' },
     }),
   );
   await click('[data-paste]');
   assert.equal(await l('[name=heading]').inputValue(), 'Try a question');
+  await click('[data-panel=export]');
+  await offline(page, 'edited');
   assert.ok(
     requests.every((v) => v.startsWith(site) && !v.includes('/api/')),
     'Static mode attempted an unintended request',
@@ -244,6 +291,7 @@ async function studio() {
   );
   await c('[data-action=play]');
   await c('[data-action=export]');
+  await offline(p, 'curated');
   await film(p, true);
   await l('[name=document]').setInputFiles({
     name: 'paper.pdf',
@@ -305,6 +353,7 @@ async function studio() {
   await idle(p);
   assert.match(await l('.audio-line').innerText(), /AI voice/);
   await film(p, true);
+  await offline(p, 'custom');
   const project = await readFile(await download(p, '[data-save-json]'), 'utf8');
   assert.ok(!project.includes(fakeKey) && !project.includes('PRIVATE'));
   assert.equal(parseStory(JSON.parse(project)).scenes.length, 2);
