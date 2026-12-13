@@ -25,6 +25,7 @@ import { type Jobs, failure } from './jobs.ts';
 import { inputBlock, pdfPicker, selectDialog, excerptList } from './sources.ts';
 
 export type Context = {
+  watch: (id: string) => void;
   ws: Workspace;
   jobs: Jobs;
   show: () => void;

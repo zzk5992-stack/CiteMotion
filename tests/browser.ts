@@ -191,6 +191,17 @@ async function staticSite() {
   await click('[data-panel=export]');
   const png = await download(page, '[data-poster]');
   assert.ok((await stat(png)).size > 10000);
+  await click('[data-keep]');
+  assert.equal(await page.locator('[name=keepOnDevice]').count(), 0);
+  await click('[data-add-film]');
+  await idle(page);
+  await l('.details').waitFor();
+  assert.match(await l('.credits').innerText(), /My film/);
+  assert.equal(await page.locator('[data-action=share]').count(), 0);
+  assert.ok(!page.url().includes('local-'));
+  await click('[data-action=remix]');
+  await click('[data-panel=export]');
+  assert.ok(await l('[data-encode]').isEnabled());
   await click('[data-panel=edit]');
   await l('[name=narration]').fill('This unsupported claim uses 4865% error.');
   await click('[data-panel=export]');
@@ -301,9 +312,47 @@ async function studio() {
     !(await p.evaluate((k) => JSON.stringify([localStorage, sessionStorage]).includes(k), fakeKey)),
   );
   assert.deepEqual(mockCalls, ['test', 'draft', 'draft', 'review', 'speech', 'speech']);
+  await c('[data-keep]');
+  assert.equal(await l('[name=keepOnDevice]').isChecked(), false);
+  await c('[name=keepOnDevice]');
+  await c('[data-add-film]');
+  await idle(p);
+  assert.match(await l('.credits').innerText(), /My film · AI voice/);
+  const storage = await p.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const db = indexedDB.open('citemotion-library');
+        db.onsuccess = () => {
+          const req = db.result.transaction('films').objectStore('films').getAll();
+          req.onsuccess = () => {
+            resolve(JSON.stringify(req.result));
+            db.result.close();
+          };
+          req.onerror = () => reject(req.error);
+        };
+      }),
+  );
+  assert.ok(!storage.includes('PRIVATE') && !storage.includes(fakeKey) && !storage.includes(api));
+  await p.reload();
+  await c('[data-nav=library]');
+  await c('[data-filter=mine]');
+  assert.equal(await p.locator('.movie-card').count(), 1);
+  await c('.movie-card [data-story]');
+  assert.match(await l('.credits').innerText(), /My film · AI voice/);
+  assert.equal(await p.locator('.paper-link[href]').count(), 0);
+  await c('[data-action=remix]');
   await c('[data-panel=edit]');
   await l('[name=narration]').fill('New script.');
   assert.match(await l('.draft-meta').innerText(), /Captions only/);
+  await c('[data-lang]');
+  assert.equal(await l('[name=narration]').inputValue(), 'New script.');
+  await c('[data-nav=library]');
+  await c('[data-remove]');
+  await c('[data-confirm-remove]');
+  await l('.empty').waitFor();
+  await p.reload();
+  await c('[data-filter=mine]');
+  await l('.empty').waitFor();
   await p.close();
   console.log(
     'Local model routing, cancellation, failure recovery, review, speech and downloads passed',

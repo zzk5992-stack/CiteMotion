@@ -1,3 +1,5 @@
+import { pack } from './pack.ts';
+import { saveFilm } from './shelf.ts';
 import { speechSettings } from './voice.ts';
 import { needsPdf, figurePages } from '../core/figures.ts';
 import { selectedOnly, align } from '../core/edit.ts';
@@ -45,7 +47,8 @@ export function sharing(box: HTMLElement, ctx: Context) {
  <div class="row wrap"><input type="file" accept="audio/*" name="custom-audio" hidden><button data-add-audio class="link">${icon('upload', 15)} ${tr('Import audio', '导入音频')}</button>
  ${track ? `<button data-audio class="link">${icon('download', 15)} ${tr('Download track', '下载音轨')}</button>` : !local?.voice ? `<button class="link" data-setup>${tr('Set up local speech', '配置本地配音')}</button>` : ''}</div>
  <p class="hint">${tr('Imported audio scales scene lengths proportionally. Check the timing before publishing.', '导入的音轨会按原分镜时长比例分配，请在发布前核对节奏。')}</p>
- <div class="rule"></div><h3>${tr('Video file', '视频文件')}</h3>
+ <div class="rule"></div><button class="soft generate" data-keep ${blocks ? 'disabled' : ''}>${icon('grid', 17)} ${tr('Add to my library', '加入我的片库')}</button>
+ <h3>${tr('Video file', '视频文件')}</h3>
  <div class="pair row"><label>${tr('Layout', '画幅')}<select name="layout">${option('portrait', tr('9:16 Vertical', '9:16 竖屏'), orientation)}${option('landscape', tr('16:9 Wide', '16:9 横屏'), orientation)}</select></label>
  <label>${tr('Resolution', '分辨率')}<select name="size">${['540', '720', '1080'].map((q) => option(q, q + 'p', quality)).join('')}</select></label></div>
  ${track ? `<label class="toggle-line"><input type="checkbox" name="withAudio" checked>${tr('Include voice', '包含配音')}</label>` : ''}
@@ -143,6 +146,33 @@ export function sharing(box: HTMLElement, ctx: Context) {
       (signal) => speech(s, speaker, signal),
       (r) => add(r.story, r.blob, 'wav', true),
     );
+  });
+  on(box, '[data-keep]', () => {
+    ctx.stop();
+    const d = modal(
+      tr('Add to my library', '加入我的片库'),
+      `
+     <p>${esc(s.title)}</p>
+     <p class="hint">${tr('The film includes cited text, selected figure regions and the current audio. The full PDF and API keys stay out of the library.', '短片包含引用段落、框选的图像和当前音轨。片库不会保存整份 PDF 或 API 密钥。')}</p>
+     ${local && 'indexedDB' in window ? `<label class="toggle-line"><input type="checkbox" name="keepOnDevice">${tr('Keep after closing this tab · stored in this browser until removed or cleared', '关闭标签页后保留在本机浏览器，直至删除或清除站点数据')}</label>` : ''}
+     <p class="hint">${tr('By default your film lasts until this tab reloads. Export a project for a backup.', '默认仅在刷新当前页面前有效。请另存项目备份。')}</p>
+     <div class="modal-actions"><button class="dark" data-add-film>${tr('Add and watch', '加入并观看')} ${icon('play', 16)}</button></div>`,
+    );
+    on(d, '[data-add-film]', () => {
+      const keep = !!d.querySelector<HTMLInputElement>('[name=keepOnDevice]')?.checked;
+      void jobs.run(
+        tr('Preparing the film', '正在准备短片'),
+        async (signal) => saveFilm(await pack(ws, signal), keep, signal),
+        (id) => {
+          ctx.watch(id);
+          toast(
+            keep
+              ? tr('Saved in this browser', '已保存在本机浏览器')
+              : tr('Added for this tab', '已加入本标签页的片库'),
+          );
+        },
+      );
+    });
   });
   on(box, '[data-encode]', () => {
     const sound = box.querySelector<HTMLInputElement>('[name=withAudio]')?.checked ? track : undefined;

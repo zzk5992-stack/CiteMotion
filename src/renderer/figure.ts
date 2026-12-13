@@ -12,10 +12,10 @@ export function drawFigure(d: Paint, e: Evidence, r: Region, p: number, page?: P
     return;
   }
   const { width: w, height: h, image } = page;
-  const x = w * r.x,
-    y = h * r.y,
-    width = w * r.w,
-    height = h * r.h;
+  const x = page.cropped ? 0 : w * r.x,
+    y = page.cropped ? 0 : h * r.y,
+    width = page.cropped ? w : w * r.w,
+    height = page.cropped ? h : h * r.h;
   // Only the chosen rectangle is painted, including during the entrance animation.
   const progress = ramp(p, 0, 0.42);
   const scale = Math.min(626 / width, 495 / height) * lerp(0.84, 1, progress);

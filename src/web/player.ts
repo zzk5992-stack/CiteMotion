@@ -186,7 +186,7 @@ export class Player {
     const loop = (now: number) => {
       if (this.closed || this.playing || this.interaction || this.time !== 0 || reduced.matches) return;
       if (now - then > 47 && !document.hidden) {
-        paintFrame(this.ctx, this.safe, 0, { ambient: now / 1000 });
+        paintFrame(this.ctx, this.safe, 0, { ambient: now / 1000, frames: this.frames });
         then = now;
       }
       this.frameId = requestAnimationFrame(loop);

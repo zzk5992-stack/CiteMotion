@@ -62,7 +62,21 @@ export function cues(s: Scene) {
       (m) => m.index! + 1,
     );
     const boundary = punctuation.filter((n) => n > max * 0.38).pop();
-    const cut = boundary ?? (part.lastIndexOf(' ') > max * 0.52 ? part.lastIndexOf(' ') : max);
+    let cut = boundary ?? (part.lastIndexOf(' ') > max * 0.52 ? part.lastIndexOf(' ') : max);
+    // Don't turn “65.1%” into separate “65.” and “1%” subtitles, or split surrogate pairs.
+    for (const m of rest.matchAll(
+      /[+\-−]?\d+(?:[.,]\d+)*(?:\s?(?:[%％×]|ms|MB|GB|Hz|km|cm|kg))?|[a-zA-Z][\w-]*|\p{Extended_Pictographic}\uFE0F?/gu,
+    )) {
+      const start = m.index,
+        end = start + m[0].length;
+      if (start >= cut) break;
+      if (end > cut && start > 0 && m[0].length <= max) {
+        cut = start;
+        break;
+      }
+    }
+    if (/[\uD800-\uDBFF]/.test(rest[cut - 1])) cut--;
+    if (/^[。！？，；、]/.test(rest.slice(cut))) cut++;
     lines.push(rest.slice(0, cut).trim());
     rest = rest.slice(cut).trimStart();
   }

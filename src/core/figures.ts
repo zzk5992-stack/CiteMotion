@@ -1,13 +1,23 @@
-import type { Story } from './story.ts';
+import type { Story, Scene, Region } from './story.ts';
 import { evidenceOf } from './story.ts';
 import { checkPdf, digest, pdfAssets, type PdfReader } from './extract.ts';
 
 /** Runtime resources only. No file names, local URLs, page pixels or attachments enter JSON. */
-export type PageImage = { image: CanvasImageSource; width: number; height: number };
+export type PageImage = { image: CanvasImageSource; width: number; height: number; cropped?: true };
 export type Frames = ReadonlyMap<string, PageImage>;
 export type PageFactory = (w: number, h: number) => HTMLCanvasElement;
 export function pageKey(hash: string | undefined, page: number) {
   return (hash ?? '') + '#' + page;
+}
+export function cropKey(hash: string | undefined, page: number, r: Region) {
+  return pageKey(hash, page) + '@' + [r.x, r.y, r.w, r.h].join(',');
+}
+export function figureImage(s: Story, v: Scene, frames?: Frames) {
+  if (!frames || v.art.kind !== 'figure') return;
+  const page = evidenceOf(s, v).page;
+  return (
+    frames.get(pageKey(s.paper.sha256, page)) ?? frames.get(cropKey(s.paper.sha256, page, v.art.region))
+  );
 }
 export function figurePages(s: Story) {
   return Array.from(
@@ -15,7 +25,7 @@ export function figurePages(s: Story) {
   );
 }
 export function needsPdf(s: Story, frames?: Frames) {
-  return figurePages(s).some((n) => !frames?.has(pageKey(s.paper.sha256, n)));
+  return s.scenes.some((v) => v.art.kind === 'figure' && !figureImage(s, v, frames));
 }
 export function requirePages(s: Story, frames?: Frames) {
   if (needsPdf(s, frames))

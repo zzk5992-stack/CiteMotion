@@ -12,7 +12,7 @@ import { extractive } from '../src/core/planner.ts';
 import { requireGrounded, patchCount } from '../src/core/grounding.ts';
 import { poster } from '../src/local/encode.ts';
 import { newCanvas } from '../src/local/canvas.ts';
-import { at, duration, sceneStart } from '../src/core/time.ts';
+import { at, duration, sceneStart, cues } from '../src/core/time.ts';
 import { needsPdf, pageImages, figurePages } from '../src/core/figures.ts';
 import { paintFrame } from '../src/renderer/frame.ts';
 import { hits } from '../src/renderer/models.ts';
@@ -90,4 +90,13 @@ test('read, frame, relink and render a real PDF without serializing page pixels'
   const out = poster(story, 4, 'portrait', 360, frames);
   assert.equal(out.toString('ascii', 1, 4), 'PNG');
   assert.ok(out.length > 2000);
+});
+
+test('a mixed-language caption keeps the sign and decimal value in one cue', () => {
+  const line = '这'.repeat(29) + '−65.1% 的变化需要对照原始数据和条件。';
+  const rows = cues({ ...library[0].zh.scenes[0], narration: line });
+  assert.ok(rows.some((r) => r.text.includes('−65.1%')));
+  assert.equal(rows.map((r) => r.text).join(''), line);
+  const more = cues({ ...library[0].zh.scenes[0], narration: '很'.repeat(31) + '🌕第二句继续' });
+  assert.ok(more.some((r) => r.text.includes('🌕')));
 });

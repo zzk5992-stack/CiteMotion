@@ -40,6 +40,16 @@ export class Workspace {
   recording() {
     return this.audio?.url === this.audioURL() ? this.audio : undefined;
   }
+  loadAssets(assets?: import('./pack.ts').Assets) {
+    if (this.audio) URL.revokeObjectURL(this.audio.url);
+    this.audio = undefined;
+    if (assets?.track) {
+      const { blob, ext, ai } = assets.track;
+      this.attachAudio(blob, ext, ai);
+    }
+    // A saved crop is sufficient for playback. Editing its extent requires the full paper.
+    if (assets) for (const [key, image] of assets.frames) this.frames.set(key, image);
+  }
   attachAudio(blob: Blob, ext: string, ai = false) {
     if (this.audio) URL.revokeObjectURL(this.audio.url);
     this.audio = {

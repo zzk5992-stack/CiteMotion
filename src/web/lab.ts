@@ -6,7 +6,7 @@ import { routeRanking } from '../renderer/routes.ts';
 import { tr, el, on, esc, icon } from './ui.ts';
 import type { Player } from './player.ts';
 
-export function tryIt(host: HTMLElement, story: Story, index: number, player: Player) {
+export function tryIt(host: HTMLElement, story: Story, index: number, player: Player, curated = false) {
   const scene = story.scenes[index],
     art = scene.art;
   const e = evidenceOf(story, scene);
@@ -184,7 +184,7 @@ export function tryIt(host: HTMLElement, story: Story, index: number, player: Pl
       break;
     }
     default: {
-      const test = questionFor(story, art, index, e.text);
+      const test = curated && questionFor(story, art, index, e.text);
       if (test) quiz(...test);
     }
   }

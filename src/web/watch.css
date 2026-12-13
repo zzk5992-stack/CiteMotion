@@ -953,3 +953,40 @@
     margin-top: 11px;
   }
 }
+.queue {
+  max-height: calc(100svh - var(--nav) - 182px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.queue-item small,
+.queue-item strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.movie-card h2,
+.details h1,
+.refline span,
+.credits,
+.paper-id,
+#evidence p {
+  overflow-wrap: anywhere;
+}
+.movie-card {
+  min-width: 0;
+}
+.movie-card .save {
+  z-index: 1;
+}
+.filter {
+  flex-wrap: wrap;
+}
+@media (max-width: 540px) {
+  .filter {
+    gap: 4px;
+  }
+  .filter button {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+}

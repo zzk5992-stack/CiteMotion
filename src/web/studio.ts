@@ -1,4 +1,6 @@
 import { el, esc, tr, icon, on, repo, outside, lang } from './ui.ts';
+import { library } from '../core/catalog.ts';
+import type { Assets } from './pack.ts';
 import { audit } from '../core/grounding.ts';
 import { sceneStart, clock, duration } from '../core/time.ts';
 import { type Story } from '../core/story.ts';
@@ -14,17 +16,27 @@ import { Player } from './player.ts';
 let memory: Workspace | undefined;
 export function mountStudio(
   host: HTMLElement,
-  init: { sample: Story; draft?: Story; exporting?: boolean },
+  init: {
+    sample: Story;
+    draft?: Story;
+    exporting?: boolean;
+    assets?: Assets;
+    watch: (id: string) => void;
+  },
 ) {
-  const label = tr('Curated sample', '选编样片');
+  const label = init.assets ? tr('My film', '我的短片') : tr('Curated sample', '选编样片');
   const sample = structuredClone(init.draft ?? init.sample);
-  if (!memory) memory = new Workspace(sample, label);
-  else if (init.draft) memory.replace(sample, label);
-  else if (
+  if (!memory || init.draft) {
+    if (!memory) memory = new Workspace(sample, label);
+    else memory.replace(sample, label);
+    memory.loadAssets(init.assets);
+  } else if (
     memory.previous.length === 0 &&
     memory.story.paper.arxiv === sample.paper.arxiv &&
     memory.story.lang !== lang &&
-    memory.story.paper.evidence.every((e) => e.kind === 'note') &&
+    !init.assets &&
+    !memory.recording() &&
+    library.some((x) => JSON.stringify(x[memory!.story.lang]) === JSON.stringify(memory!.story)) &&
     !memory.use
   )
     memory = new Workspace(sample, label);
@@ -133,7 +145,7 @@ export function mountStudio(
     right.scrollTop = 0;
     mobileTo(ws.panel === 'export' ? right : preview);
   }
-  const ctx: Context = { ws, jobs, show, go, aside, stop: () => player.pause() };
+  const ctx: Context = { ws, jobs, show, go, aside, watch: init.watch, stop: () => player.pause() };
   player = new Player(preview, ws.story, ws.audioURL(), {
     scene: (i) => {
       if (!player || busy || ws.index === i) return;

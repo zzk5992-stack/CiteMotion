@@ -2,7 +2,7 @@ import './styles.css';
 import { el, tr, setLang, lang, icon, on, repo, dialog } from './ui.ts';
 import { clearTextCache } from '../renderer/paint.ts';
 import type { Story } from '../core/story.ts';
-import { library } from '../core/catalog.ts';
+import { rotation as library, loadShelf } from './shelf.ts';
 import { mountWatch, mountLibrary } from './watch.ts';
 import { discover, local } from './api.ts';
 import { mountStudio } from './studio.ts';
@@ -21,7 +21,9 @@ function fromURL() {
   const query = new URL(location.href).searchParams;
   mode =
     query.get('view') === 'studio' ? 'studio' : query.get('view') === 'library' ? 'library' : 'watch';
-  current = library.find((x) => x.id === query.get('story'))?.id ?? library[0].id;
+  const requested = query.get('story');
+  current =
+    library.find((x) => (x.mine ? x.id === history.state?.mine : x.id === requested))?.id ?? 'social';
   const l = query.get('lang');
   if (l === 'en' || l === 'zh') setLang(l);
 }
@@ -31,9 +33,11 @@ function writeLink(replace = false) {
   u.search = '';
   u.searchParams.set('lang', lang);
   if (mode !== 'watch') u.searchParams.set('view', mode);
-  if (mode !== 'library') u.searchParams.set('story', current);
-  if (replace) history.replaceState(null, '', u);
-  else history.pushState(null, '', u);
+  const mine = current.startsWith('local-');
+  if (mode !== 'library' && !mine) u.searchParams.set('story', current);
+  const state = mine ? { mine: current } : null;
+  if (replace) history.replaceState(state, '', u);
+  else history.pushState(state, '', u);
 }
 function go(next: Mode, id = current, play = false, draft?: Story, exporting = false) {
   const replace = mode === 'watch' && next === 'watch';
@@ -82,7 +86,8 @@ function render(play = false, draft?: Story, exporting = false) {
   header();
   app.innerHTML = '';
   document.body.dataset.page = mode;
-  const selected = library.find((x) => x.id === current)!;
+  const selected = library.find((x) => x.id === current) ?? library[0];
+  current = selected.id;
   document.title =
     (mode === 'watch'
       ? selected[lang].title
@@ -92,7 +97,13 @@ function render(play = false, draft?: Story, exporting = false) {
   if (mode === 'watch') player = mountWatch(app, current, hooks, play, muted, speed);
   else if (mode === 'library') mountLibrary(app, hooks);
   else {
-    const result = mountStudio(app, { sample: selected[lang], draft, exporting });
+    const result = mountStudio(app, {
+      sample: selected[lang],
+      draft,
+      exporting,
+      assets: selected.mine,
+      watch: (id) => go('watch', id),
+    });
     player = result.player;
     dispose = result.close;
   }
@@ -131,7 +142,7 @@ window.addEventListener('popstate', () => {
   render();
 });
 await Promise.all([
-  discover(),
+  discover().then(loadShelf),
   document.fonts.load('700 24px Manrope').catch(() => {}),
   document.fonts.load('500 18px "IBM Plex Mono"').catch(() => {}),
 ]);

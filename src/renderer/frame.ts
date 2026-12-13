@@ -1,4 +1,4 @@
-import { pageKey, type PageImage, type Frames } from '../core/figures.ts';
+import { figureImage, type PageImage, type Frames } from '../core/figures.ts';
 import { drawFigure } from './figure.ts';
 import { type Story, type Scene, type Evidence, evidenceOf } from '../core/story.ts';
 import { at, caption, clamp, easeOut } from '../core/time.ts';
@@ -230,7 +230,7 @@ export function paintFrame(
             : 0.74,
       ambient ?? local,
       interactive,
-      frames?.get(pageKey(story.paper.sha256, e.page)),
+      figureImage(story, scene, frames),
     );
   const land = layout === 'landscape',
     width = land ? 1280 : 720,

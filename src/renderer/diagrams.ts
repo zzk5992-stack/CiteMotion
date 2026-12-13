@@ -197,10 +197,21 @@ export function windows(d: Paint, art: View<'windows'>, p: number, t: number) {
       y = 735 + row * (87 / rowCount);
     const w = cell * 0.85,
       h = Math.min(37, 70 / rowCount);
-    const c = pad && i === total - 1 ? d.theme.warm : i % 2 ? b : a;
+    const c = pad && i === count - 1 ? d.theme.warm : i % 2 ? b : a;
     d.box(x, y, w, h, c, 4, 0.12 + 0.8 * u);
     if (cols < 10) d.line(x + 5, y + h / 2, x + w - 5, y + h / 2, d.theme.base, 2, 0.4 * u);
   }
+  if (count > total)
+    d.text(
+      d.tr('First ' + total + ' shown', '仅示前 ' + total + ' 段'),
+      360,
+      837,
+      18,
+      soft,
+      'center',
+      600,
+      500,
+    );
   const formula = `⌊(${length} − ${size}) / ${stride}⌋ + ${pad ? 2 : 1} = ${count}`;
   d.text(formula, 360, 880, 34, ink, 'center', 690, 598);
 }
