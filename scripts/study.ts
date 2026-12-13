@@ -10,7 +10,15 @@ import { activity, extractive, passages, type RequestPlan } from '../src/core/pl
 import { audit } from '../src/core/grounding.ts';
 import { generate, review } from '../src/local/providers.ts';
 
-export const cohort = [
+export const validation = [
+  '1511.06434v1',
+  '1907.11692v1',
+  '2305.14314v1',
+  '2002.05709v1',
+  '1603.02754v1',
+  '1412.6980v1',
+];
+export const original = [
   '1704.04861v1',
   '1909.11942v1',
   '2010.11929v1',
@@ -18,9 +26,13 @@ export const cohort = [
   '2310.06625v1',
   '2010.02502v1',
 ];
-const [folder, out, port] = process.argv.slice(2);
+const [folder, out, port, set = 'original'] = process.argv.slice(2);
+if (!['original', 'validation'].includes(set)) throw new Error('Choose original or validation');
+const cohort = set === 'validation' ? validation : original;
 if (!folder || !out || !port || !/^[1-9]\d{3,4}$/.test(port))
-  throw new Error('Usage: tsx scripts/study.ts PDF_DIRECTORY NEW_RESULTS_DIRECTORY LOCAL_PORT');
+  throw new Error(
+    'Usage: tsx scripts/study.ts PDF_DIRECTORY NEW_RESULTS_DIRECTORY LOCAL_PORT [original|validation]',
+  );
 const conn = {
   provider: 'compatible' as const,
   base: 'http://127.0.0.1:' + port + '/v1',
