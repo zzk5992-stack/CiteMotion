@@ -143,3 +143,23 @@ test('a percentage spelled out in Chinese is still checked', () => {
   s.scenes[0].narration = '测试集误差为百分之三点六七。';
   assert.ok(audit(s).some((x) => x.code === 'number'));
 });
+
+test('named scenes bind to pinned passages independent of property order', () => {
+  const line = { title: 'A question', narration: 'Read this claim.' };
+  const reply = {
+    title: 'Test',
+    shortName: 'ABC',
+    scene3: line,
+    scene2: line,
+    scene1: line,
+    scene4: line,
+  };
+  assert.deepEqual(
+    compilePlan(req, reply).scenes.map((s) => s.evidence),
+    req.picks,
+  );
+  assert.throws(() => compilePlan(req, { ...reply, scene1: undefined }));
+  assert.throws(() => compilePlan(req, { ...reply, scene5: line }));
+  assert.throws(() => compilePlan(req, { ...reply, scene1: { ...line, slot: 2 } }));
+  assert.match(makePrompt(req).system, /"scene4":/);
+});

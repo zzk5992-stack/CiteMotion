@@ -81,7 +81,8 @@ ${voice}
 ${aims[angle]} Write a single story with ${count} scenes. Start with a concrete question. Avoid generic praise, historical rankings stated as current, and inventing limitations. Link the end to the opening question.
 Each scene uses the excerpt at the SAME fixed slot, in the given order. Never reorder, merge, or skip excerpts. Both its title and narration must be supported by that same excerpt alone. Do not import facts from the paper title, other excerpts or memory. Preserve exact digits, denominator, unit, comparison baseline, outcome direction and qualifiers like often, could, average, at horizon. Keep experimental conditions attached to values. If conditionPairs is not empty you MUST say every condition before its percent, as in at H the MSE fell P percent. Never attach the percentages to individual baselines and never change the pairing. Skip numbers if this cannot be done. Never present qualitative or illustrative results as measurements. Distinguish an author's evidence from interpretation. Never write in the authors' first person.
 Picture names indicate a fixed teaching illustration. Do not write any image instructions, source or visual IDs. Never treat illustrations as model outputs.
-Use this exact shape. Slot numbers are JSON integers starting at 1. {"shortName":"paper nickname","title":"film title","scenes":[{"slot":1,"title":"brief heading","narration":"one or two sentences"}]}
+Return the following JSON shape using these exact keys. Each scene key corresponds to the excerpt with the same number. No extra fields.
+${JSON.stringify({ shortName: 'paper nickname', title: 'film title', ...Object.fromEntries(Array.from({ length: count }, (_, i) => ['scene' + (i + 1), { title: 'brief heading', narration: 'one or two sentences' }])) })}
 Return exactly ${count} scenes.`,
     user: JSON.stringify({ paperTitle: paper.title, excerpts: snippetPack(req) }),
   };
@@ -139,10 +140,24 @@ export function modelObject(raw: string): unknown {
   }
 }
 export function compilePlan(req: RequestPlan, response: unknown): Story {
+  const locked = passages(req);
+  // One named field per excerpt removes a fragile repeated numeric slot from smaller models.
+  // Legacy numbered arrays are still checked for missing, duplicated or reordered slots.
+  if (response && typeof response === 'object' && !('scenes' in response)) {
+    const item = response as Record<string, unknown>;
+    const keys = locked.map((_, i) => 'scene' + (i + 1));
+    if (Object.keys(item).some((k) => !['title', 'shortName', ...keys].includes(k)))
+      throw new Error('Unexpected storyboard key.');
+    const section = modelScene.omit({ slot: true }).strict();
+    const scenes = keys.map((k, i) => {
+      const v = section.safeParse(item[k]);
+      return v.success ? { ...v.data, slot: i + 1 } : null;
+    });
+    response = { shortName: item.shortName, title: item.title, scenes };
+  }
   const decoded = responseSchema.safeParse(response);
   if (!decoded.success) throw new Error('Incomplete storyboard. / 模型分镜字段缺失或超过长度。');
   const { shortName, title, scenes } = decoded.data;
-  const locked = passages(req);
   if (scenes.length !== locked.length) {
     throw new Error('Expected one comment for each pinned excerpt. / 每一段材料须有一个对应分镜。');
   }
