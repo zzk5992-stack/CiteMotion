@@ -189,6 +189,7 @@ dialog label:not(.toggle-line, .lab label) {
 }
 .chosen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 7px 0 13px;
   border: 1px solid var(--edge);
   border-radius: 13px;
@@ -227,6 +228,7 @@ dialog label:not(.toggle-line, .lab label) {
   font: 500 12px var(--mono);
 }
 .snippet {
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   min-width: 0;
   display: grid;
@@ -770,6 +772,22 @@ dialog video {
     padding: 0;
   }
 }
+@media (max-width: 400px) {
+  .studio-head .row {
+    gap: 5px;
+  }
+  .studio-head .row button {
+    padding: 8px 6px;
+    gap: 4px;
+    flex: 1 0 auto;
+  }
+  .studio-head .row button svg {
+    display: none;
+  }
+  .studio-head .row button span:empty {
+    display: none;
+  }
+}
 .crop-action button {
   width: 100%;
   min-height: 37px;
@@ -1115,4 +1133,128 @@ dialog.figure-dialog[open] {
 .shot-body .take-label select {
   max-width: 100%;
   min-width: 0;
+}
+
+.pick-takes[open],
+[data-pairs] {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.blind-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding: 3px;
+  margin: -3px;
+}
+.blind-scroll .shot-source,
+.blind-scroll .hint {
+  margin-bottom: 13px;
+}
+.pair-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+[data-version] {
+  text-align: left;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 15px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.6;
+}
+[data-version]:hover {
+  border-color: #95b388;
+}
+[data-version][aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #f0f8e6;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.pair-options button {
+  display: block;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.pair-options strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 9px;
+}
+.pair-options strong > span {
+  background: var(--faint);
+  border-radius: 26px;
+  padding: 3px 10px;
+  font-weight: 850;
+  color: var(--accent);
+}
+.pair-options [aria-pressed='true'] strong > span {
+  color: var(--acid);
+  background: var(--dark);
+}
+[data-version='tie'] {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+  font-size: 13px;
+}
+[data-pairs] > .hint {
+  margin-top: 10px;
+}
+.tally {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.tally > div {
+  flex: 1;
+  min-width: 0;
+  background: var(--page);
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 12px;
+}
+.tally b {
+  display: block;
+  font-size: 25px;
+  color: var(--accent);
+}
+.picked-scenes article {
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+  font-size: 13px;
+}
+.picked-scenes p {
+  margin-top: 5px;
+}
+.picked-scenes .link {
+  float: right;
+  margin-left: 8px;
+}
+@media (max-width: 620px) {
+  .pair-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-version] {
+    padding: 11px;
+  }
+  .pair-options strong {
+    margin-bottom: 5px;
+  }
+  .pick-takes .modal-actions {
+    margin-top: 12px;
+  }
+  .pick-takes .modal-actions button {
+    padding: 10px;
+    font-size: 13px;
+  }
 }

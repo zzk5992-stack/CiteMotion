@@ -12,6 +12,8 @@ import { sharing, saveStory } from './share.ts';
 import { Workspace, type Panel } from './session.ts';
 import { Jobs } from './jobs.ts';
 import { Player } from './player.ts';
+import { fieldExample } from '../core/field.ts';
+import { compareShots } from './selection.ts';
 
 let memory: Workspace | undefined;
 export function mountStudio(
@@ -21,13 +23,18 @@ export function mountStudio(
     draft?: Story;
     exporting?: boolean;
     galleryExample?: boolean;
+    compareExample?: boolean;
     assets?: Assets;
     watch: (id: string) => void;
   },
 ) {
   const label = init.assets ? tr('My film', '我的短片') : tr('Curated sample', '选编样片');
   const sample = structuredClone(init.draft ?? init.sample);
-  if (!memory || init.draft) {
+  if (init.compareExample) {
+    const { whole, separate } = fieldExample(lang);
+    memory = new Workspace(whole, tr('Whole draft', '整片起稿'));
+    memory.previous.push({ story: separate, label: tr('Written separately', '逐镜重写') });
+  } else if (!memory || init.draft) {
     if (!memory) memory = new Workspace(sample, label);
     else memory.replace(sample, label);
     memory.loadAssets(init.assets);
@@ -170,6 +177,7 @@ export function mountStudio(
   sources(source, ctx, init.galleryExample);
   summary();
   aside();
+  if (init.compareExample) compareShots(ctx, 0, true);
   if (init.exporting) requestAnimationFrame(() => mobileTo(right));
   return {
     player,

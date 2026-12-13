@@ -73,7 +73,7 @@ function header() {
     render();
   });
 }
-function render(play = false, draft?: Story, exporting = false, galleryExample = false) {
+function render(play = false, draft?: Story, exporting = false, demo?: string | null) {
   if (player) {
     muted = player.muted;
     speed = player.speed;
@@ -101,7 +101,8 @@ function render(play = false, draft?: Story, exporting = false, galleryExample =
       sample: selected[lang],
       draft,
       exporting,
-      galleryExample,
+      galleryExample: demo === 'figures',
+      compareExample: demo === 'compare',
       assets: selected.mine,
       watch: (id) => go('watch', id),
     });
@@ -151,6 +152,6 @@ clearTextCache();
 fromURL();
 // Only the bundled, original document can be opened from a link. Never
 // accept a document URL or initiate a provider call through query parameters.
-const demo = new URL(location.href).searchParams.get('sample') === 'figures';
+const demo = new URL(location.href).searchParams.get('sample');
 writeLink(true);
 render(false, undefined, false, demo);

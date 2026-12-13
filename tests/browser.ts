@@ -375,6 +375,34 @@ async function staticSite() {
   assert.equal(await l('[name=heading]').inputValue(), 'Try a question');
   await click('[data-panel=export]');
   await offline(page, 'edited');
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto(site + '?lang=en&view=studio&sample=compare');
+  await l('[data-next]').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  for (let i = 0; i < 4; i++) {
+    assert.ok(await l('[data-next]').isDisabled());
+    assert.doesNotMatch(await l('[data-pairs]').innerText(), /Whole draft|Written separately/);
+    if (i === 0) {
+      await page
+        .locator('.pair-options button')
+        .filter({ hasText: 'Simulated Bird Call Classification' })
+        .click();
+    } else await click('[data-version=tie]');
+    await click('[data-next]');
+  }
+  assert.match(await l('.tally').innerText(), /Written separately/);
+  assert.deepEqual(await page.locator('.tally b').allTextContents(), ['0', '1', '3']);
+  await click('[data-return="2"]');
+  assert.ok(await l('[data-next]').isEnabled());
+  await click('[data-next]');
+  await click('[data-next]');
+  await click('[data-mix]');
+  assert.equal(await l('[name=heading]').inputValue(), 'Simulated Bird Call Classification');
+  await click('[data-history]');
+  await click('[data-select-shots]');
+  await l('[data-prior]').waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(site + '?lang=zh&view=studio&sample=figures');
   await l('[data-figure]').waitFor();
   assert.equal(await page.locator('[data-figure]').count(), 3);

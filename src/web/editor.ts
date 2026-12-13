@@ -11,6 +11,8 @@ import { type Context } from './drafting.ts';
 import type { Player } from './player.ts';
 import { failure } from './jobs.ts';
 import { rewriteDialog } from './rewrite.ts';
+import { compatibleShots } from '../core/selection.ts';
+import { compareShots } from './selection.ts';
 
 export function editPanel(box: HTMLElement, ctx: Context, player: Player, refresh: () => void) {
   const { ws } = ctx;
@@ -196,9 +198,10 @@ export function revisions(ctx: Context) {
         })
         .join(''),
   ).join('')}</div>
-  <div class="modal-actions"><button class="dark" data-restore>${tr('Restore this draft', '切换到这个版本')}</button></div>`;
+  <div class="modal-actions wrap">${compatibleShots(current, story) ? `<button class="soft" data-select-shots>${tr('Choose scene by scene', '逐镜挑讲解')}</button>` : ''}<button class="dark" data-restore>${tr('Restore this draft', '切换到这个版本')}</button></div>`;
     const sel = el<HTMLSelectElement>('select', d);
     sel.onchange = () => draw(+sel.value);
+    on(d, '[data-select-shots]', () => compareShots(ctx, choice));
     on(d, '[data-restore]', () => {
       ws.restore(choice);
       d.close();
