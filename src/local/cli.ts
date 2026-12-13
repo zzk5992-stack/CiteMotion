@@ -20,13 +20,15 @@ const usage = `CiteMotion · local research shorts
   npm run cli -- test --provider compatible --base http://127.0.0.1:11434/v1 --model MODEL --send
   npm run cli -- check examples/en/social.json
   npm run cli -- srt examples/en/social.json --out captions.srt
+  Add --pdf ORIGINAL.pdf to render a story with selected PDF regions.
   npm run cli -- poster examples/en/social.json --time 3 --out poster.png
   npm run cli -- render examples/en/social.json --out short.mp4 --short 720 --fps 30
 Input types: PDF, text, paper JSON or arxiv:ID. An arXiv ID requests that PDF from arxiv.org.
 Draft defaults: source excerpts, --angle overview, --lang en. Models require --provider and --send.
 Keys come from the environment. Never put secrets on the command line.
-Render: FFmpeg required. --landscape, --voice auto|none|local, --speaker 0|1|2,
+Render: FFmpeg required. --landscape, --voice auto|none|local|api, --speaker 0|1|2,
 --short 360|540|720|1080, --fps 24|30|60, --srt FILE and --timed FILE are optional.
+For --voice api set --speech-model and --speech-voice, CITEMOTION_SPEECH_BASE_URL and --send.
 Outputs never overwrite existing files. Use --help to see this message.`;
 
 async function main() {
@@ -37,6 +39,7 @@ async function main() {
     allowPositionals: true,
     options: {
       out: { type: 'string' },
+      pdf: { type: 'string' },
       provider: { type: 'string' },
       model: { type: 'string' },
       base: { type: 'string' },
@@ -49,6 +52,8 @@ async function main() {
       fps: { type: 'string' },
       short: { type: 'string' },
       voice: { type: 'string' },
+      'speech-model': { type: 'string' },
+      'speech-voice': { type: 'string' },
       speaker: { type: 'string' },
       srt: { type: 'string' },
       timed: { type: 'string' },
@@ -158,23 +163,51 @@ async function main() {
         ![360, 540, 720, 1080].includes(short) ||
         ![24, 30, 60].includes(fps) ||
         ![0, 1, 2].includes(speaker) ||
-        !['auto', 'local', 'none'].includes(voice)
+        !['auto', 'local', 'none', 'api'].includes(voice)
       )
         throw new Error('Check resolution, FPS, voice and speaker.');
       const layout = v.landscape ? 'landscape' : 'portrait';
+      const { figurePages, pageImages } = await import('../core/figures.ts');
+      let images;
+      if (figurePages(story).length && v.pdf && story.paper.sha256) {
+        if ((await stat(v.pdf)).size > maxBytes) throw new Error('PDF must be ≤ 40 MB');
+        const { createCanvas } = await import('@napi-rs/canvas');
+        images = await pageImages(
+          await import('pdfjs-dist/legacy/build/pdf.mjs'),
+          new Uint8Array(await readFile(v.pdf)),
+          story.paper.sha256,
+          figurePages(story),
+          (w, h) => createCanvas(w, h) as unknown as HTMLCanvasElement,
+        );
+      }
       if (cmd === 'poster') {
         const time = Number(v.time ?? 1.5);
         if (!Number.isFinite(time) || time < 0 || time > duration(story))
           throw new Error('Choose a time inside the film.');
-        return write(poster(story, time, layout, short));
+        return write(poster(story, time, layout, short, images));
       }
       if (!v.out) throw new Error('Choose an MP4 file with --out');
+      if (
+        voice === 'api' &&
+        (!v.send || !v['speech-model'] || !v['speech-voice'] || !process.env.CITEMOTION_SPEECH_BASE_URL)
+      )
+        throw new Error(
+          'Speech API requires --send, --speech-model, --speech-voice and CITEMOTION_SPEECH_BASE_URL',
+        );
       const result = await encode(story, {
+        frames: images,
         layout,
         out: v.out,
         short: short as 360 | 540 | 720 | 1080,
         fps: fps as 24 | 30 | 60,
-        voice: voice as 'auto' | 'local' | 'none',
+        voice:
+          voice === 'api'
+            ? {
+                base: process.env.CITEMOTION_SPEECH_BASE_URL!,
+                model: v['speech-model']!,
+                voice: v['speech-voice']!,
+              }
+            : (voice as 'auto' | 'local' | 'none'),
         speaker,
         progress: (n) => {
           if (n % 10 === 0) console.error(n + '%');

@@ -11,6 +11,8 @@ import { planSchema } from '../core/planner.ts';
 import { connectionSchema, destination } from '../core/providers.ts';
 import { availability, generate, review, testConnection } from './providers.ts';
 import { PublicError, transport } from './transport.ts';
+import { speechRequest } from '../core/speech.ts';
+import { apiNarration } from './remote-speech.ts';
 import { speak, speechSchema } from './speech.ts';
 import { root } from './bridge.ts';
 
@@ -19,6 +21,11 @@ const task = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('test'), ...job }),
   z.strictObject({ action: z.literal('generate'), ...job, plan: planSchema }),
   z.strictObject({ action: z.literal('review'), ...job, story: storySchema }),
+  z.strictObject({
+    action: z.literal('speech'),
+    data: speechRequest,
+    approvedDestination: z.string().min(1).max(360),
+  }),
   z.strictObject({ action: z.literal('voice'), data: speechSchema }),
   z.strictObject({ action: z.literal('arxiv'), id: arxivId }),
 ]);
@@ -36,6 +43,8 @@ const mime: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.bcmap': 'application/octet-stream',
   '.txt': 'text/plain; charset=utf-8',
+  '.ttf': 'font/ttf',
+  '.pfb': 'application/octet-stream',
   '.wasm': 'application/wasm',
 };
 function finish(res: ServerResponse, status: number, body: unknown) {
@@ -184,6 +193,8 @@ export async function serve(port = 7860, folder = join(root, 'dist')) {
       const data = valid.data;
       if ('connection' in data && destination(data.connection) !== data.approvedDestination)
         return finish(res, 400, { error: 'Destination changed. / 请重新确认服务地址。' });
+      if (data.action === 'speech' && data.approvedDestination !== data.data.config.base)
+        return finish(res, 400, { error: 'Destination changed.' });
       if (busy) return finish(res, 409, { error: 'Another job is running. / 上一个任务仍在运行。' });
       const jobController = new AbortController(),
         signal = jobController.signal;
@@ -206,6 +217,8 @@ export async function serve(port = 7860, folder = join(root, 'dist')) {
             }
             break;
           }
+          case 'speech':
+            return finish(res, 200, await apiNarration(data.data, { signal }));
           case 'voice':
             return finish(res, 200, await speak(data.data, signal));
           case 'test':

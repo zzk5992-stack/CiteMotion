@@ -7,7 +7,7 @@ import { local } from './api.ts';
 
 export type Panel = 'edit' | 'review' | 'export';
 type Revision = { story: Story; label: string; use?: ModelUse };
-type Recording = { url: string; blob: Blob; ext: string; signature: string };
+type Recording = { ai: boolean; url: string; blob: Blob; ext: string; signature: string };
 export class Workspace {
   story: Story;
   label: string;
@@ -21,7 +21,11 @@ export class Workspace {
   critic: ModelState = blank();
   index = 0;
   private audio?: Recording;
-  private source?: { url: string; hash: string };
+  frames = new Map<string, import('../core/figures.ts').PageImage>();
+  private source?: { url: string; hash: string; file: Blob };
+  paperFile() {
+    return this.source?.hash === this.story.paper.sha256 ? this.source?.file : undefined;
+  }
   constructor(story: Story, label: string) {
     this.story = structuredClone(story);
     this.label = label;
@@ -36,13 +40,20 @@ export class Workspace {
   recording() {
     return this.audio?.url === this.audioURL() ? this.audio : undefined;
   }
-  attachAudio(blob: Blob, ext: string) {
+  attachAudio(blob: Blob, ext: string, ai = false) {
     if (this.audio) URL.revokeObjectURL(this.audio.url);
-    this.audio = { url: URL.createObjectURL(blob), blob, ext, signature: audioSignature(this.story) };
+    this.audio = {
+      ai,
+      url: URL.createObjectURL(blob),
+      blob,
+      ext,
+      signature: audioSignature(this.story),
+    };
   }
   attachPaper(file: Blob, hash: string) {
     if (this.source) URL.revokeObjectURL(this.source.url);
-    this.source = { url: URL.createObjectURL(file), hash };
+    if (hash !== this.source?.hash) this.frames.clear();
+    this.source = { url: URL.createObjectURL(file), hash, file };
   }
   sourcePage(n: number) {
     return this.source && this.source.hash === this.story.paper.sha256

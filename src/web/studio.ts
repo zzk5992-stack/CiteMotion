@@ -151,6 +151,8 @@ export function mountStudio(
   });
   on(host, '[data-json]', () => saveStory(ws.story, true));
   on(host, '[data-history]', () => revisions(ctx));
+  player.frames = ws.frames;
+  player.draw();
   if (ws.index) player.goto(ws.index);
   sources(source, ctx);
   summary();

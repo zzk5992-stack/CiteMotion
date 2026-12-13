@@ -1,3 +1,4 @@
+import { cropField, bindRegion } from './region.ts';
 import { evidenceOf, tones, pageLink, parseStory } from '../core/story.ts';
 import { estimateSeconds } from '../core/time.ts';
 import { choices, comparable } from '../core/edit.ts';
@@ -27,6 +28,7 @@ export function editPanel(box: HTMLElement, ctx: Context, player: Player, refres
  <div class="pair row edit-params">
  <label>${tr('Visual', '画面')}<select name="visual">${opts.items.map((v, j) => option(String(j), describeArt(v, lang), String(opts.selected))).join('')}</select></label>
  <label>${tr('Seconds', '时长（秒）')}<input type="number" name="seconds" step="0.1" min="1.5" max="35" value="${Number(scene.seconds.toFixed(2))}"></label></div>
+ ${cropField(ctx)}
  <div id="scene-issues"></div>
  <div class="reference"><div class="row-between"><span>${icon('book', 15)} ${source.kind === 'note' ? tr('Reading note', '读文笔记') : tr('Source excerpt', '依据原文')}</span>${link ? outside(link, tr('Open p. ' + source.page, '查看第 ' + source.page + ' 页')) : `<small>${esc(source.label)}</small>`}</div><p>${esc(source.text)}</p>
  <button data-replace class="link">${tr('Change excerpt', '更换依据')} ${icon('right', 14)}</button></div>
@@ -39,6 +41,7 @@ export function editPanel(box: HTMLElement, ctx: Context, player: Player, refres
  <button data-duplicate class="bordered tiny" ${s.scenes.length === 8 ? 'disabled' : ''}>${tr('Duplicate', '复制')}</button>
  <button data-remove class="bordered tiny" ${s.scenes.length <= 1 ? 'disabled' : ''}>${tr('Remove', '移除')}</button></div>
  </details>`;
+  bindRegion(box, ctx);
   const notify = () => {
     const list = audit(s).filter((x) => x.scene === i || x.scene === -1);
     el('#chars', box).textContent = scene.narration.length + ' / 320';

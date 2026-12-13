@@ -1,3 +1,5 @@
+import { speechSettings } from './voice.ts';
+import { needsPdf, figurePages } from '../core/figures.ts';
 import { selectedOnly, align } from '../core/edit.ts';
 import { duration, clock, toSrt, sceneStart } from '../core/time.ts';
 import { slug, type Story } from '../core/story.ts';
@@ -32,11 +34,14 @@ export function sharing(box: HTMLElement, ctx: Context) {
   const base = slug(s.shortName) + '-' + s.lang;
   const track = ws.audioURL(),
     rec = ws.recording();
+  const ai = !!track && (!rec || rec.ai);
   const issue = audit(s);
-  const blocks = issue.filter((x) => x.level === 'block').length;
+  const missing = needsPdf(s, ws.frames);
+  const blocks = issue.filter((x) => x.level === 'block').length + Number(missing);
   box.innerHTML = `<h3>${tr('Narration', '配音')}</h3>
- <div class="audio-line">${icon(track ? 'volume' : 'mute', 18)} <span>${track ? (rec ? tr('Custom track', '自定义音轨') : tr('Sample voice', '样片配音')) : tr('Captions only', '仅字幕，无配音')}</span><span class="grow"></span><span class="mono">${clock(duration(s))}</span></div>
+ <div class="audio-line">${icon(track ? 'volume' : 'mute', 18)} <span>${track ? (rec ? (rec.ai ? tr('AI voice', 'AI 配音') : tr('Custom track', '自定义音轨')) : tr('Sample voice', '样片配音')) : tr('Captions only', '仅字幕，无配音')}</span><span class="grow"></span><span class="mono">${clock(duration(s))}</span></div>
  ${local?.voice ? `<div class="row voice-line"><select aria-label="${tr('Voice', '音色')}" name="speaker">${[0, 1, 2].map((i) => option(String(i), 'Kokoro · ' + s.lang.toUpperCase() + ' ' + (i + 1), String(speaker))).join('')}</select><button class="soft" data-tts>${tr('Synthesize', '本机配音')}</button></div>` : ''}
+ ${local ? '<button class="bordered tiny" data-speech-api>' + tr('Use a speech API', '使用外部语音接口') + '</button>' : ''}
  <div class="row wrap"><input type="file" accept="audio/*" name="custom-audio" hidden><button data-add-audio class="link">${icon('upload', 15)} ${tr('Import audio', '导入音频')}</button>
  ${track ? `<button data-audio class="link">${icon('download', 15)} ${tr('Download track', '下载音轨')}</button>` : !local?.voice ? `<button class="link" data-setup>${tr('Set up local speech', '配置本地配音')}</button>` : ''}</div>
  <p class="hint">${tr('Imported audio scales scene lengths proportionally. Check the timing before publishing.', '导入的音轨会按原分镜时长比例分配，请在发布前核对节奏。')}</p>
@@ -45,6 +50,7 @@ export function sharing(box: HTMLElement, ctx: Context) {
  <label>${tr('Resolution', '分辨率')}<select name="size">${['540', '720', '1080'].map((q) => option(q, q + 'p', quality)).join('')}</select></label></div>
  ${track ? `<label class="toggle-line"><input type="checkbox" name="withAudio" checked>${tr('Include voice', '包含配音')}</label>` : ''}
  ${checks(s)}
+ ${missing ? '<p class="danger">' + tr('Attach the original PDF under Edit.', '请在编辑页关联原始 PDF。') + '</p>' : figurePages(s).length ? '<p class="hint">' + tr('The selected PDF regions will appear in the video. Confirm permission before sharing.', '视频将显示所选原文局部，公开前请确认使用权限。') + '</p>' : ''}
  ${blocks ? `<button class="link" data-edit>${tr('Fix issues before rendering', '请先修正分镜问题')} ${icon('arrow', 15)}</button>` : ''}
  <button data-encode class="accent generate" ${blocks ? 'disabled' : ''}>${icon('video')} ${tr('Render video', '生成视频')}</button>
  <p class="hint">${tr('MP4 when available, WebM otherwise. 30 fps with burned-in captions. Video stays in this browser.', '优先 MP4，兼容时可回退到 WebM。30 帧，内嵌字幕，全程在浏览器渲染。')}</p>
@@ -73,6 +79,7 @@ export function sharing(box: HTMLElement, ctx: Context) {
       c.height = orientation === 'portrait' ? Math.round((q * 16) / 9) : q;
       paintFrame(c.getContext('2d')!, s, sceneStart(s, ws.index) + s.scenes[ws.index].seconds * 0.57, {
         layout: orientation,
+        frames: ws.frames,
       });
       c.toBlob((blob) => {
         if (blob) download(base + '.png', blob);
@@ -97,9 +104,9 @@ export function sharing(box: HTMLElement, ctx: Context) {
       failure(e);
     }
   });
-  const add = (story: Story, blob: Blob, ext: string) => {
+  const add = (story: Story, blob: Blob, ext: string, ai = false) => {
     ws.story = story;
-    ws.attachAudio(blob, ext);
+    ws.attachAudio(blob, ext, ai);
     ctx.show();
     toast(tr('Audio attached. Preview the timing.', '音轨已绑定，请预览节奏。'));
   };
@@ -125,12 +132,16 @@ export function sharing(box: HTMLElement, ctx: Context) {
       (story) => add(story, file, audioExt[file.type]),
     );
   };
+  on(box, '[data-speech-api]', () => {
+    ctx.stop();
+    speechSettings(s, jobs, add);
+  });
   on(box, '[data-tts]', () => {
     ctx.stop();
     void jobs.run(
       tr('Rendering speech locally', '正在本机合成配音'),
       (signal) => speech(s, speaker, signal),
-      (r) => add(r.story, r.blob, 'wav'),
+      (r) => add(r.story, r.blob, 'wav', true),
     );
   });
   on(box, '[data-encode]', () => {
@@ -141,6 +152,8 @@ export function sharing(box: HTMLElement, ctx: Context) {
       async (signal, report) => {
         const { exportMovie } = await import('./encode.ts');
         return exportMovie(s, {
+          pages: ws.frames,
+          ai: !!sound && ai,
           layout: orientation,
           short: Number(quality) as 540 | 720 | 1080,
           sound,

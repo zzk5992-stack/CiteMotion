@@ -1,3 +1,4 @@
+import { requirePages, type Frames } from '../core/figures.ts';
 import { join, dirname, resolve, extname } from 'node:path';
 import { access, copyFile, constants, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -12,22 +13,31 @@ import { requireGrounded } from '../core/grounding.ts';
 
 export type EncodeOptions = {
   out: string;
+  frames?: Frames;
   layout?: Layout;
   short?: 360 | 540 | 720 | 1080;
   fps?: 24 | 30 | 60;
-  voice?: 'auto' | 'none' | 'local';
+  voice?: 'auto' | 'none' | 'local' | import('../core/speech.ts').SpeechApi;
   speaker?: number;
   progress?: (percent: number) => void;
   signal?: AbortSignal;
 };
-export function poster(s: Story, time: number, layout: Layout = 'portrait', short = 720) {
+export function poster(
+  s: Story,
+  time: number,
+  layout: Layout = 'portrait',
+  short = 720,
+  frames?: Frames,
+) {
+  requirePages(s, frames);
   requireGrounded(s);
   const { ctx, canvas } = newCanvas(layout, short);
-  paintFrame(ctx, s, time, { layout });
+  paintFrame(ctx, s, time, { layout, frames });
   return canvas.toBuffer('image/png');
 }
 export async function encode(input: Story, opt: EncodeOptions) {
   requireGrounded(input);
+  requirePages(input, opt.frames);
   const { layout = 'portrait', fps = 30, short = 720, voice = 'auto', signal } = opt;
   const dest = resolve(opt.out),
     folder = dirname(dest);
@@ -45,8 +55,8 @@ export async function encode(input: Story, opt: EncodeOptions) {
     let story = input;
     const bundled = sampleTrack(input);
     let sound = voice === 'auto' && bundled ? join(root, 'public', bundled) : undefined;
-    if (voice === 'local') {
-      const spoken = await narrate(input, opt.speaker, signal);
+    if (voice === 'local' || typeof voice === 'object') {
+      const spoken = await narrate(input, typeof voice === 'object' ? voice : opt.speaker, signal);
       story = spoken.story;
       sound = join(temp, 'track.wav');
       await writeFile(sound, spoken.audio);
@@ -115,7 +125,7 @@ export async function encode(input: Story, opt: EncodeOptions) {
     try {
       for (let i = 0, last = -1; i < frames && !closed; i++) {
         signal?.throwIfAborted();
-        paintFrame(ctx, story, i / fps, { layout });
+        paintFrame(ctx, story, i / fps, { layout, frames: opt.frames, ai: !!sound });
         // The native buffer points at the surface. Await the write before painting the next frame.
         await new Promise<void>((resolveWrite, rejectWrite) => {
           proc.stdin.write(canvas.data(), (err) => (err ? rejectWrite(err) : resolveWrite()));

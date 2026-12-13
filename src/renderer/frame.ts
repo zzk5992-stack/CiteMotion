@@ -1,3 +1,5 @@
+import { pageKey, type PageImage, type Frames } from '../core/figures.ts';
+import { drawFigure } from './figure.ts';
 import { type Story, type Scene, type Evidence, evidenceOf } from '../core/story.ts';
 import { at, caption, clamp, easeOut } from '../core/time.ts';
 import { Paint, type Ctx } from './paint.ts';
@@ -17,7 +19,13 @@ export type Interaction = {
   time?: number;
 };
 export type Layout = 'portrait' | 'landscape';
-export type FrameOptions = { layout?: Layout; ambient?: number; interactive?: Interaction };
+export type FrameOptions = {
+  layout?: Layout;
+  ambient?: number;
+  ai?: boolean;
+  frames?: Frames;
+  interactive?: Interaction;
+};
 
 export function labelForArt(art: Scene['art'], lang: Story['lang']) {
   const zh = lang === 'zh';
@@ -44,13 +52,26 @@ export function labelForArt(art: Scene['art'], lang: Story['lang']) {
     case 'ablation':
     case 'range':
       return zh ? '数据读图' : 'Reported figures';
+    case 'figure':
+      return zh ? '原文局部' : 'PDF region';
     case 'passage':
       return zh ? '文字依据' : 'Source';
   }
 }
-function diagram(d: Paint, s: Scene, e: Evidence, p: number, t: number, control?: Interaction) {
+function diagram(
+  d: Paint,
+  s: Scene,
+  e: Evidence,
+  p: number,
+  t: number,
+  control?: Interaction,
+  page?: PageImage,
+) {
   const art = s.art;
   switch (art.kind) {
+    case 'figure':
+      drawFigure(d, e, art.region, p, page);
+      break;
     case 'obstacles':
       obstaclePlot(d, p, t, control?.bend);
       break;
@@ -190,7 +211,7 @@ export function paintFrame(
   ctx: Ctx,
   story: Story,
   time: number,
-  { layout = 'portrait', interactive, ambient }: FrameOptions = {},
+  { layout = 'portrait', interactive, ambient, frames, ai }: FrameOptions = {},
 ) {
   const d = new Paint(ctx, story);
   const { scene, index, p, local } = at(story, time);
@@ -209,6 +230,7 @@ export function paintFrame(
             : 0.74,
       ambient ?? local,
       interactive,
+      frames?.get(pageKey(story.paper.sha256, e.page)),
     );
   const land = layout === 'landscape',
     width = land ? 1280 : 720,
@@ -234,14 +256,33 @@ export function paintFrame(
         d.box(575, 39, 669, 592, base, 24, 0.35);
         d.move(575, 62 - 293 * 0.924, show, 0, 0.924);
       });
-      d.text(captionKind, 903, 671, 20, soft, 'center', 650, 559);
+      d.text(
+        captionKind + (ai ? d.tr('   /   AI voice', '   /   AI 配音') : ''),
+        903,
+        671,
+        20,
+        soft,
+        'center',
+        650,
+        559,
+      );
       d.line(55, 610, 527, 610, ink, 1.5, 0.2);
       d.text(footer, 55, 658, 21, soft, 'left', 560, 462);
     } else {
       d.clip(0, 296, 720, 622, 0, show);
       d.text(captionKind + '   /   ' + e.label, 360, 955, 22, soft, 'center', 620, 615);
       d.line(52, 1165, 668, 1165, ink, 1.4, 0.22);
-      d.text('CiteMotion', 53, 1205, 23, ink, 'left', 750, 219, 0.85);
+      d.text(
+        'CiteMotion' + (ai ? d.tr(' · AI voice', ' · AI 配音') : ''),
+        53,
+        1205,
+        23,
+        ink,
+        'left',
+        750,
+        238,
+        0.85,
+      );
       d.text(
         story.paper.arxiv ? 'arXiv  ' + story.paper.arxiv : footer,
         666,
@@ -250,7 +291,7 @@ export function paintFrame(
         soft,
         'right',
         530,
-        417,
+        ai ? 353 : 417,
       );
     }
     subtitles(d, scene, p, land);

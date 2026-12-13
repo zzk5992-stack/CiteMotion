@@ -164,19 +164,24 @@ export function pageLines(items: TextPiece[]) {
   return lines;
 }
 export type PdfReader = typeof import('pdfjs-dist');
+export async function digest(bytes: Uint8Array) {
+  const hash = await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes));
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+export function pdfAssets(name: string) {
+  return typeof document === 'undefined'
+    ? process.cwd() + '/node_modules/pdfjs-dist/' + name + '/'
+    : new URL((import.meta.env.DEV ? './node_modules/pdfjs-dist/' : './') + name + '/', document.baseURI)
+        .href;
+}
 export async function readPdf(
   pdf: PdfReader,
   bytes: Uint8Array,
   progress?: (n: number, total: number) => void,
 ): Promise<Paper> {
   checkPdf(bytes);
-  const hash = await crypto.subtle.digest('SHA-256', Uint8Array.from(bytes));
-  const sha256 = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
-  const cMapUrl =
-    typeof document === 'undefined'
-      ? process.cwd() + '/node_modules/pdfjs-dist/cmaps/'
-      : new URL(import.meta.env.DEV ? './node_modules/pdfjs-dist/cmaps/' : './cmaps/', document.baseURI)
-          .href;
+  const sha256 = await digest(bytes);
+  const cMapUrl = pdfAssets('cmaps');
   const task = pdf.getDocument({
     data: bytes.slice(),
     cMapUrl,

@@ -11,7 +11,8 @@ export default defineConfig({
       apply: 'build',
       writeBundle() {
         // Keep Adobe's mapping license with the assets. No third-party CDN.
-        cpSync('node_modules/pdfjs-dist/cmaps', 'dist/cmaps', { recursive: true });
+        for (const dir of ['cmaps', 'standard_fonts', 'wasm'])
+          cpSync('node_modules/pdfjs-dist/' + dir, 'dist/' + dir, { recursive: true });
       },
     },
   ],

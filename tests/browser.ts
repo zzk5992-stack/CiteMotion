@@ -1,0 +1,323 @@
+/** Local browser flows. A loopback fixture emulates API protocols, never an external provider. */
+import assert from 'node:assert/strict';
+import { chromium, type Page } from 'playwright';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { join, resolve, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import { serve } from '../src/local/server.ts';
+import { examplePdf } from '../src/core/example.ts';
+import { parseStory } from '../src/core/story.ts';
+import { providers } from '../src/core/providers.ts';
+
+const tmp = await mkdtemp(join(tmpdir(), 'citemotion-test-'));
+process.env.CITEMOTION_MODELS = tmp;
+for (const p of Object.values(providers)) if (p.keyVar) delete process.env[p.keyVar];
+delete process.env.CITEMOTION_BASE_URL;
+delete process.env.CITEMOTION_SPEECH_API_KEY;
+const fakeKey = 'local-only-test-credential';
+const mockCalls: string[] = [];
+let broken = false;
+const mock = createServer(async (req, res) => {
+  const parts: Buffer[] = [];
+  for await (const ch of req) parts.push(ch);
+  const payload = JSON.parse(Buffer.concat(parts).toString('utf8'));
+  if (req.url === '/v1/audio/speech') {
+    assert.equal(req.headers.authorization, undefined);
+    assert.equal(payload.response_format, 'pcm');
+    assert.equal(typeof payload.input, 'string');
+    assert.ok(!JSON.stringify(payload).includes('excerpts'));
+    const bytes = Buffer.alloc(24000 * 2);
+    for (let i = 0; i < 24000; i++) bytes.writeInt16LE(Math.floor(4400 * Math.sin(i * 0.05)), i * 2);
+    mockCalls.push('speech');
+    res.writeHead(200, { 'Content-Type': 'audio/pcm' });
+    res.end(bytes);
+    return;
+  }
+  assert.equal(req.headers.authorization, 'Bearer ' + fakeKey);
+  assert.equal(req.url, '/v1/chat/completions');
+  const input = payload.messages[1].content;
+  let answer: unknown = { ok: true };
+  if (input.includes('excerpts')) {
+    mockCalls.push('draft');
+    const p = JSON.parse(input);
+    assert.equal(p.excerpts.length, 2);
+    assert.ok(!input.includes('PRIVATE'));
+    answer = {
+      shortName: 'Testing',
+      title: 'Predicting a turn',
+      scene1: { title: 'Past and future', narration: 'Observe 3.2 seconds and predict 4.8 seconds.' },
+      scene2: { title: 'Error', narration: 'Cedar has a mean error of 1.21 m.' },
+    };
+  } else if (input.includes('mechanicalChecks')) {
+    mockCalls.push('review');
+    const p = JSON.parse(input);
+    assert.equal(p.scenes.length, 1);
+    assert.ok(!input.includes('Cedar'));
+    answer = {
+      notes: [
+        { scene: 1, severity: 'check', detail: 'Inspect the horizon.' },
+        { scene: 1, severity: 'issue', detail: 'Try 92000 seconds.' },
+      ],
+    };
+  } else mockCalls.push('test');
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(
+    JSON.stringify({
+      choices: [{ message: { content: broken ? '{"truncated"' : JSON.stringify(answer) } }],
+    }),
+  );
+});
+await new Promise<void>((r) => mock.listen(0, '127.0.0.1', r));
+const address = mock.address();
+if (!address || typeof address === 'string') throw new Error('No fixture port');
+const api = 'http://127.0.0.1:' + address.port + '/v1';
+const { server, origin } = await serve(0);
+const macChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_BIN || (existsSync(macChrome) ? macChrome : undefined),
+  headless: true,
+});
+const errors: string[] = [];
+function observe(p: Page) {
+  p.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
+  p.setDefaultTimeout(12000);
+}
+async function idle(p: Page, expectedError = false) {
+  await p.waitForFunction(() => !document.querySelector('dialog[open] progress'), null, {
+    timeout: 100000,
+  });
+  const error = p.locator('dialog[open] .danger').first();
+  if (!expectedError && (await error.isVisible()))
+    throw new Error((await error.textContent())?.slice(0, 210));
+}
+async function download(p: Page, button: string) {
+  const dl = p.waitForEvent('download', { timeout: 15000 });
+  await p.locator(button).click();
+  const file = await dl;
+  const path = join(tmp, file.suggestedFilename());
+  await file.saveAs(path);
+  return path;
+}
+async function film(p: Page, sound: boolean) {
+  await p.locator('[name=size]').selectOption('540');
+  await p.locator('[data-encode]').click();
+  await idle(p);
+  const out = await download(p, '[data-movie]');
+  assert.match(out, /\.(?:mp4|webm)$/);
+  const size = (await stat(out)).size;
+  assert.ok(size > 9000);
+  const movie = p.locator('dialog[open] video');
+  await movie.evaluate(async (v: HTMLVideoElement) => {
+    v.muted = true;
+    await v.play();
+    v.pause();
+  });
+  assert.deepEqual(
+    await movie.evaluate((v: HTMLVideoElement) => [v.videoWidth, v.videoHeight]),
+    [540, 960],
+  );
+  assert.ok((await movie.evaluate((v: HTMLVideoElement) => v.duration)) > 2);
+  if (sound) assert.ok((await readFile(out)).includes(out.endsWith('.mp4') ? 'soun' : 'A_OPUS'));
+  await p.locator('[data-action=close-modal]').click();
+  console.log('Decoded', out.endsWith('.mp4') ? 'MP4' : 'WebM', size, 'bytes');
+}
+const site = 'https://site.invalid/CiteMotion/';
+async function staticSite() {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    acceptDownloads: true,
+  });
+  observe(page);
+  const requests: string[] = [];
+  // Each static byte must resolve from a project subdirectory. No network escape.
+  await page.route('**/*', async (route) => {
+    const href = route.request().url();
+    if (href.startsWith('blob:')) return route.continue();
+    requests.push(href);
+    if (!href.startsWith(site)) return route.abort();
+    const path = new URL(href).pathname.slice('/CiteMotion/'.length) || 'index.html';
+    const dir = resolve('dist'),
+      target = resolve(dir, path);
+    if (!target.startsWith(dir + sep) || !existsSync(target))
+      return route.fulfill({ status: 404, body: '' });
+    await route.fulfill({
+      path: target,
+      ...(target.endsWith('.mjs') ? { contentType: 'text/javascript' } : {}),
+    });
+  });
+  await page.goto(site + '?lang=zh');
+  const l = (key: string) => page.locator(key).first();
+  const click = async (key: string) => l(key).click();
+  await l('.picture').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await click('[data-jump=lab]');
+  await click('[data-choice="2"]');
+  await click('[data-reveal]');
+  assert.match(await l('.lab-tip').innerText(), /#17/);
+  await click('[data-action=close-modal]');
+  await page.keyboard.press('ArrowDown');
+  assert.ok(page.url().includes('patch'));
+  await click('[data-jump=lab]');
+  await click('dialog .lab [type=checkbox]');
+  assert.match(await l('dialog .lab-tip').innerText(), /41/);
+  await click('[data-action=close-modal]');
+  await click('[data-nav=library]');
+  await click('.movie-card [data-save]');
+  await click('[data-filter=saved]');
+  assert.equal(await page.locator('.movie-card').count(), 1);
+  await click('.movie-card [data-story]');
+  await click('[data-lang]');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  await click('[data-nav=studio]');
+  await click('[data-input=sample]');
+  await idle(page);
+  assert.match(await l('.paper-name').innerText(), /toy street/);
+  assert.equal(await page.locator('input[type=password]').count(), 0);
+  assert.deepEqual(
+    await l('[name=provider]')
+      .locator('option')
+      .evaluateAll((ns) => ns.map((n) => (n as HTMLOptionElement).value)),
+    ['basic', 'paste'],
+  );
+  await click('[data-crop]');
+  await idle(page);
+  await click('[data-use-fig]');
+  const json = await download(page, '[data-json]');
+  assert.equal(parseStory(JSON.parse(await readFile(json, 'utf8'))).scenes[0].art.kind, 'figure');
+  await click('[data-panel=export]');
+  const png = await download(page, '[data-poster]');
+  assert.ok((await stat(png)).size > 10000);
+  await click('[data-panel=edit]');
+  await l('[name=narration]').fill('This unsupported claim uses 4865% error.');
+  await click('[data-panel=export]');
+  assert.ok(await l('[data-encode]').isDisabled());
+  await click('[data-input=paste]');
+  await l('[name=title]').fill('<b>Title</b>');
+  await l('[name=excerpts]').fill('A tiny source snippet tests plain text and HTML escaping.');
+  await click('[data-read]');
+  await idle(page);
+  assert.equal(await page.locator('.paper-name b b').count(), 0);
+  await l('[name=provider]').selectOption('paste');
+  await click('[data-generate]');
+  await l('[name=reply]').fill(
+    JSON.stringify({
+      title: 'Mini',
+      shortName: 'Local',
+      scene1: { title: 'Try a question', narration: 'Can we check this snippet?' },
+    }),
+  );
+  await click('[data-paste]');
+  assert.equal(await l('[name=heading]').inputValue(), 'Try a question');
+  assert.ok(
+    requests.every((v) => v.startsWith(site) && !v.includes('/api/')),
+    'Static mode attempted an unintended request',
+  );
+  await page.close();
+  console.log(
+    'Static prefix, touch controls, lab, bookmarks, PDF crop, XSS, handoff and blocking passed',
+  );
+}
+async function studio() {
+  const p = await browser.newPage({ acceptDownloads: true, viewport: { width: 1390, height: 900 } });
+  observe(p);
+  const l = (s: string) => p.locator(s).first();
+  const c = async (s: string) => l(s).click();
+  await p.goto(origin + '/?lang=en');
+  await c('[data-action=play]');
+  await p.waitForFunction(
+    () => Number((document.querySelector('.scrub input') as HTMLInputElement)?.value) > 8,
+  );
+  await c('[data-action=play]');
+  await c('[data-action=export]');
+  await film(p, true);
+  await l('[name=document]').setInputFiles({
+    name: 'paper.pdf',
+    buffer: Buffer.from(examplePdf()),
+    mimeType: 'application/pdf',
+  });
+  await idle(p);
+  assert.match(await l('.paper-name').innerText(), /toy street/);
+  await c('[data-input=paste]');
+  await l('[name=title]').fill('Toy test');
+  await l('[name=excerpts]').fill(
+    'Observe 3.2 seconds and predict 4.8 seconds.\nOn toy streets, mean error: Cedar 1.21 m; Spruce 0.94 m.\nKeep this PRIVATE line out of all model calls.',
+  );
+  await c('[data-read]');
+  await idle(p);
+  await c('[data-all]');
+  await c('[data-id="3"]');
+  await c('[data-use]');
+  const a = '[data-model=author] ';
+  await l(a + '[name=provider]').selectOption('compatible');
+  await l(a + '[name=key]').fill('discard');
+  await l(a + '[name=base]').fill(api);
+  assert.equal(await l(a + '[name=key]').inputValue(), '');
+  await l(a + '[name=model]').fill('fixture');
+  await l(a + '[name=key]').fill(fakeKey);
+  await c(a + '[data-connect=test]');
+  await c('[data-stop]');
+  assert.deepEqual(mockCalls, []);
+  await c(a + '[data-connect=test]');
+  await c('[data-approve]');
+  await idle(p);
+  await c('[data-generate]');
+  assert.doesNotMatch(await l('dialog').innerText(), /PRIVATE/);
+  await c('[data-approve]');
+  await idle(p);
+  assert.equal(await l('[name=heading]').inputValue(), 'Past and future');
+  broken = true;
+  await c('[data-generate]');
+  await c('[data-approve]');
+  await idle(p, true);
+  assert.match(await l('dialog .danger').innerText(), /JSON/);
+  await c('[data-action=close-modal]');
+  broken = false;
+  assert.equal(await l('[name=heading]').inputValue(), 'Past and future');
+  await c('[data-panel=review]');
+  await l('[data-model=review] [name=provider]').selectOption('same');
+  await c('[data-current]');
+  await c('[data-review]');
+  await c('[data-approve]');
+  await idle(p);
+  assert.match(await l('.results').innerText(), /Inspect the horizon/);
+  assert.doesNotMatch(await l('.results').innerText(), /92000/);
+  await c('[data-panel=export]');
+  await c('[data-speech-api]');
+  await l('[name=speech-base]').fill(api);
+  await l('[name=speech-model]').fill('test');
+  await l('[name=speech-voice]').fill('voice');
+  await c('[data-send-voice]');
+  await idle(p);
+  assert.match(await l('.audio-line').innerText(), /AI voice/);
+  await film(p, true);
+  const project = await readFile(await download(p, '[data-save-json]'), 'utf8');
+  assert.ok(!project.includes(fakeKey) && !project.includes('PRIVATE'));
+  assert.equal(parseStory(JSON.parse(project)).scenes.length, 2);
+  assert.ok(
+    !(await p.evaluate((k) => JSON.stringify([localStorage, sessionStorage]).includes(k), fakeKey)),
+  );
+  assert.deepEqual(mockCalls, ['test', 'draft', 'draft', 'review', 'speech', 'speech']);
+  await c('[data-panel=edit]');
+  await l('[name=narration]').fill('New script.');
+  assert.match(await l('.draft-meta').innerText(), /Captions only/);
+  await p.close();
+  console.log(
+    'Local model routing, cancellation, failure recovery, review, speech and downloads passed',
+  );
+}
+try {
+  await staticSite();
+  await studio();
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+  server.closeAllConnections();
+  server.close();
+  mock.closeAllConnections();
+  mock.close();
+  await rm(tmp, { recursive: true, force: true });
+}

@@ -119,3 +119,17 @@ test('surface unsupported token position and exaggerated factors', () => {
   assert.ok(find(a, 'The speedup is between 10 and 50 times.', '百倍加速').includes('written-ratio'));
   assert.ok(find(a, 'Other et al. propose a method.', 'Here is a method.').includes('attribution'));
 });
+test('top-k, relative gains, new datasets and efficiency claims need evidence', () => {
+  const a = { kind: 'passage' } as const;
+  const source = 'We observed 67.8% top-1 accuracy, a 4% relative improvement.';
+  const flags = find(a, source, '在 ImageNet 上准确率达 67.8%，提升 4%。');
+  for (const code of ['top-k', 'relative', 'added-dataset']) assert.ok(flags.includes(code));
+  assert.deepEqual(find(a, source, 'Top-1 准确率为 67.8%，相对提升 4%。'), []);
+  assert.ok(
+    find(
+      a,
+      'The optimizer did well in this comparison.',
+      '使用这种算法能有效提升模型训练效率。',
+    ).includes('added-efficiency'),
+  );
+});

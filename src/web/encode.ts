@@ -14,7 +14,10 @@ import { requireGrounded } from '../core/grounding.ts';
 import { paintFrame, type Layout } from '../renderer/frame.ts';
 import { tr } from './ui.ts';
 
+import { requirePages, type Frames } from '../core/figures.ts';
 export interface FilmSettings {
+  pages?: Frames;
+  ai?: boolean;
   layout: Layout;
   short: 540 | 720 | 1080;
   sound?: string;
@@ -23,9 +26,10 @@ export interface FilmSettings {
 }
 export async function exportMovie(
   story: Story,
-  { layout, short, sound, signal, onFrame }: FilmSettings,
+  { layout, short, sound, signal, onFrame, pages, ai }: FilmSettings,
 ) {
   requireGrounded(story);
+  requirePages(story, pages);
   const canvas = document.createElement('canvas');
   const long = Math.round((short / 9) * 16);
   const width = (canvas.width = layout === 'portrait' ? short : long);
@@ -83,7 +87,7 @@ export async function exportMovie(
     let last = 0;
     for (let i = 0; i < frames; i++) {
       signal.throwIfAborted();
-      paintFrame(ctx, story, i / fps, { layout });
+      paintFrame(ctx, story, i / fps, { layout, frames: pages, ai });
       await video.add(i / fps, 1 / fps);
       if (performance.now() - last > 150) {
         onFrame(Math.floor((100 * i) / frames), format);

@@ -770,3 +770,38 @@ dialog video {
     padding: 0;
   }
 }
+.crop-action button {
+  width: 100%;
+  min-height: 37px;
+  font-size: 13px;
+}
+.paper-crop {
+  position: relative;
+  margin: 10px auto;
+  width: min(100%, calc(48dvh * var(--aspect)));
+  background: white;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #bfcac0;
+}
+.paper-crop canvas {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.paper-crop .rect {
+  position: absolute;
+  pointer-events: none;
+  outline: 3px solid #22bc79;
+  outline-offset: 0;
+  box-shadow: 0 0 0 100vmax #071e1d61;
+}
+.paper-crop .rect.bad {
+  outline-color: var(--orange);
+}
+.rect-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}

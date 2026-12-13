@@ -1,0 +1,87 @@
+import type { Story } from './story.ts';
+import { evidenceOf } from './story.ts';
+import { checkPdf, digest, pdfAssets, type PdfReader } from './extract.ts';
+
+/** Runtime resources only. No file names, local URLs, page pixels or attachments enter JSON. */
+export type PageImage = { image: CanvasImageSource; width: number; height: number };
+export type Frames = ReadonlyMap<string, PageImage>;
+export type PageFactory = (w: number, h: number) => HTMLCanvasElement;
+export function pageKey(hash: string | undefined, page: number) {
+  return (hash ?? '') + '#' + page;
+}
+export function figurePages(s: Story) {
+  return Array.from(
+    new Set(s.scenes.filter((v) => v.art.kind === 'figure').map((v) => evidenceOf(s, v).page)),
+  );
+}
+export function needsPdf(s: Story, frames?: Frames) {
+  return figurePages(s).some((n) => !frames?.has(pageKey(s.paper.sha256, n)));
+}
+export function requirePages(s: Story, frames?: Frames) {
+  if (needsPdf(s, frames))
+    throw new Error(
+      'Relink the original PDF to render a figure. / 请重新关联原始 PDF，再渲染框选画面。',
+    );
+}
+export async function pageImages(
+  pdf: PdfReader,
+  bytes: Uint8Array,
+  hash: string,
+  numbers: number[],
+  make: PageFactory,
+  signal?: AbortSignal,
+) {
+  checkPdf(bytes);
+  if ((await digest(bytes)) !== hash)
+    throw new Error(
+      'PDF checksum mismatch. Choose the original file and version. / PDF 指纹不符，请选择最初导入的版本。',
+    );
+  if (numbers.length > 8) throw new Error('Maximum 8 pages.');
+  signal?.throwIfAborted();
+  const task = pdf.getDocument({
+    data: bytes.slice(),
+    cMapUrl: pdfAssets('cmaps'),
+    cMapPacked: true,
+    standardFontDataUrl: pdfAssets('standard_fonts'),
+    wasmUrl: pdfAssets('wasm'),
+    verbosity: 0,
+    disableFontFace: true,
+    disableStream: true,
+    disableAutoFetch: true,
+    enableXfa: false,
+    useWorkerFetch: false,
+    maxImageSize: 20_000_000,
+  });
+  task.onPassword = () => {
+    void task.destroy();
+  };
+  const images = new Map<string, PageImage>();
+  try {
+    const doc = await task.promise;
+    for (const n of numbers) {
+      signal?.throwIfAborted();
+      const page = await doc.getPage(n);
+      const size = page.getViewport({ scale: 1 });
+      const maxEdge = Math.max(size.width, size.height);
+      if (!(Number.isFinite(maxEdge) && maxEdge > 0)) throw new Error('Invalid page size');
+      const viewport = page.getViewport({ scale: 2100 / maxEdge });
+      const width = Math.max(1, Math.floor(viewport.width)),
+        height = Math.max(1, Math.floor(viewport.height));
+      const canvas = make(width, height);
+      const render = page.render({ canvas, viewport, annotationMode: 0, background: '#ffffff' });
+      const cancel = () => render.cancel();
+      signal?.addEventListener('abort', cancel, { once: true });
+      try {
+        await render.promise;
+      } finally {
+        signal?.removeEventListener('abort', cancel);
+      }
+      signal?.throwIfAborted();
+      images.set(pageKey(hash, n), { image: canvas, width, height });
+      page.cleanup();
+    }
+    return images;
+  } finally {
+    await task.destroy();
+  }
+}

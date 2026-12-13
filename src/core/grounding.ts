@@ -142,6 +142,8 @@ export function checkArt(art: Art, source: string, issue: Warn) {
       issue('visual-number', 'Animation value absent from the excerpt: ' + s, '原文缺少动画参数 ' + s);
   };
   switch (art.kind) {
+    case 'figure':
+      break;
     case 'obstacles':
     case 'tradeoff':
     case 'scores':
@@ -298,6 +300,79 @@ export function auditScene(scene: Scene, source: Evidence | undefined, index = 0
     }
   }
   const pairs = scopes(s);
+  if (source.kind === 'passage' && tokens.some((v) => v.endsWith('%'))) {
+    if (
+      /(?:\d%\s+relative\b|\brelative (?:gain|improvement|reduction|decrease|increase)|相对(?:增幅|提升|降低|变化))/.test(
+        s,
+      ) &&
+      !/\brelative\b|相对/.test(spoken)
+    ) {
+      issue(
+        'relative',
+        'Keep the relative-change qualifier. A relative gain is different from a percentage-point change.',
+        '请保留“相对变化”的限定，并与百分点变化区分。',
+      );
+    }
+    for (const k of ['1', '5']) {
+      const metric = new RegExp(
+        'top[- ]?' +
+          k +
+          '(?:\\s+(?:test|classification))?\\s+(?:accuracy|error|score)|top[- ]?' +
+          k +
+          '(?:准确率|错误率)',
+      );
+      if (metric.test(s) && !new RegExp('top[- ]?' + k + '\\b|前\\s*' + k + '\\s*名').test(spoken)) {
+        issue(
+          'top-k',
+          'Preserve top-' + k + ' when reporting this score.',
+          '报告这个数字时请保留 Top-' + k + ' 限定。',
+        );
+      }
+    }
+  }
+  if (source.kind === 'passage') {
+    const labels = [
+      'imagenet',
+      'cifar',
+      'wikitext',
+      'ms coco',
+      'squad',
+      'cityscapes',
+      'mnist',
+      'glue',
+      'nuscenes',
+      'waymo',
+      'argoverse',
+      'kinetics',
+      'mmlu',
+      'pascal voc',
+      'etth',
+      'ettm',
+    ];
+    for (const label of labels) {
+      if (spoken.includes(label) && !s.includes(label)) {
+        issue(
+          'added-dataset',
+          'Check the named dataset. This passage does not mention ' + label + '.',
+          '请核对补入的数据集，所选段落未提及 ' + label + '。',
+          'review',
+        );
+      }
+    }
+    if (
+      /(?:提高|提升|改善|加快|加速).{0,11}(?:训练速度|训练效率|计算效率)|faster training|improves? (?:training|computational) efficiency/.test(
+        spoken,
+      ) &&
+      !/(?:efficien|faster|speed|runtime|wall.clock|效率|速度)/.test(s)
+    ) {
+      issue(
+        'added-efficiency',
+        'This excerpt does not give a speed or efficiency comparison.',
+        '选段未直接比较速度或效率，请核查新增的效率表述。',
+        'review',
+      );
+    }
+  }
   if (/百分之/.test(chinesePercentages(spoken)) && !/百分之/.test(s))
     issue(
       'written-percent',
@@ -427,6 +502,17 @@ export function audit(story: Story) {
       i,
     ),
   );
+  if (!story.paper.sha256)
+    story.scenes.forEach((s, i) => {
+      if (s.art.kind === 'figure')
+        issues.push({
+          scene: i,
+          level: 'block',
+          code: 'pdf-identity',
+          en: 'Use a region from the attached PDF.',
+          zh: '框选内容需要原始 PDF。',
+        });
+    });
   const rootTokens = numberTokens(story.title + ' ' + story.shortName);
   const full = story.paper.title + ' ' + story.paper.evidence.map((q) => q.text).join(' ');
   if (rootTokens.some((n) => !hasNumber(full, n)))

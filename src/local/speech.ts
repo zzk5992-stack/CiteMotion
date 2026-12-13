@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { language, text, type Story, parseStory } from '../core/story.ts';
+import type { SpeechApi } from '../core/speech.ts';
+import { apiNarration } from './remote-speech.ts';
 import { python } from './bridge.ts';
 import { PublicError } from './transport.ts';
 export const speechSchema = z.strictObject({
@@ -17,11 +19,11 @@ export async function speak(data: Job, signal?: AbortSignal) {
     throw new PublicError('Invalid audio. / 音轨无效，请缩短分镜。');
   return r.data;
 }
-export async function narrate(story: Story, voice = 0, signal?: AbortSignal) {
-  const { seconds, wav } = await speak(
-    { lines: story.scenes.map((s) => s.narration), lang: story.lang, voice },
-    signal,
-  );
+export async function narrate(story: Story, voice: number | SpeechApi = 0, signal?: AbortSignal) {
+  const { seconds, wav } =
+    typeof voice === 'object'
+      ? await apiNarration({ config: voice, lines: story.scenes.map((s) => s.narration) }, { signal })
+      : await speak({ lines: story.scenes.map((s) => s.narration), lang: story.lang, voice }, signal);
   const timed = parseStory({
     ...story,
     scenes: story.scenes.map((s, i) => ({ ...s, seconds: seconds[i] })),

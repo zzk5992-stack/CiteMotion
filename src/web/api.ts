@@ -71,12 +71,26 @@ export async function proofread(
 export async function getArxiv(id: string, signal?: AbortSignal) {
   return (await call('arxiv', { id }, signal)).blob();
 }
-export async function speech(story: Story, voice: number, signal?: AbortSignal) {
-  const r = await call(
-    'voice',
-    { data: { lang: story.lang, voice, lines: story.scenes.map((s) => s.narration) } },
-    signal,
-  );
+export async function speech(
+  story: Story,
+  voice: number | import('../core/speech.ts').SpeechApi,
+  signal?: AbortSignal,
+) {
+  const r =
+    typeof voice === 'object'
+      ? await call(
+          'speech',
+          {
+            data: { config: voice, lines: story.scenes.map((s) => s.narration) },
+            approvedDestination: voice.base,
+          },
+          signal,
+        )
+      : await call(
+          'voice',
+          { data: { lang: story.lang, voice, lines: story.scenes.map((s) => s.narration) } },
+          signal,
+        );
   const { seconds, wav } = await r.json();
   const timed = parseStory({
     ...story,

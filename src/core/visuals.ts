@@ -4,6 +4,7 @@ import { checkArt } from './grounding.ts';
 import type { Art, ArtKind, Language } from './story.ts';
 
 const labels: Record<ArtKind, [string, string]> = {
+  figure: ['Original PDF region', '原论文局部'],
   obstacles: ['Obstacle map', '障碍物地图'],
   tradeoff: ['Two competing goals', '两项权衡'],
   scores: ['Scores by dataset', '分数据集读数'],

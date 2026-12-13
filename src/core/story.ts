@@ -44,7 +44,13 @@ export const paperSchema = z
 export type Paper = z.infer<typeof paperSchema>;
 const decimal = z.string().regex(/^(?:0|[1-9]\d{0,8})(?:\.\d{1,6})?$/);
 const row = z.strictObject({ label: text(38), value: decimal });
+const unit = z.number().finite().min(0).max(1);
+export const regionSchema = z
+  .strictObject({ x: unit, y: unit, w: unit.min(0.02), h: unit.min(0.02) })
+  .refine((r) => r.x + r.w <= 1.000001 && r.y + r.h <= 1.000001, 'Region lies outside the page');
+export type Region = z.infer<typeof regionSchema>;
 export const artSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('figure'), region: regionSchema }),
   z.strictObject({ kind: z.literal('obstacles') }),
   z.strictObject({ kind: z.literal('tradeoff') }),
   z.strictObject({ kind: z.literal('scores') }),

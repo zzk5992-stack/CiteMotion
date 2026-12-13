@@ -1,3 +1,4 @@
+import { examplePdf } from '../core/example.ts';
 import { fromText, maxBytes, parseArxiv } from '../core/extract.ts';
 import { passages, type RequestPlan } from '../core/planner.ts';
 import { paperSchema, parseStory, type Paper, type Story, type Evidence } from '../core/story.ts';
@@ -55,6 +56,9 @@ async function read(blob: Blob, signal: AbortSignal, notify: (s: string) => void
 }
 export function pdfPicker(box: HTMLElement, load: Loader) {
   const input = el<HTMLInputElement>('input[type=file]', box);
+  on(box, '[data-input=sample]', () =>
+    readSource(new File([examplePdf()], 'example.pdf', { type: 'application/pdf' }), load),
+  );
   const drop = el('.drop', box);
   drop.onclick = () => input.click();
   input.onchange = () => {
@@ -132,7 +136,7 @@ export function pdfPicker(box: HTMLElement, load: Loader) {
 export const inputBlock = () => `<div class="inputs">
  <button class="drop">${icon('upload', 21)} <span>${tr('Open a PDF or project', '导入 PDF 或项目')}<small>PDF · TXT · MD · JSON</small></span></button>
  <input hidden type="file" name="document" accept=".pdf,.txt,.md,.json" />
- <div class="input-actions"><button class="link" data-input="paste">${icon('copy', 15)}${tr('Paste text', '粘贴原文')}</button>${local?.arxiv ? `<button class="link" data-input="arxiv">${icon('link', 15)}arXiv</button>` : ''}<span class="grow"></span><small>${icon('lock', 13)} ${tr('Local parsing', '本机解析')}</small></div>
+ <div class="input-actions"><button class="link" data-input="paste">${icon('copy', 15)}${tr('Paste text', '粘贴原文')}</button>${local?.arxiv ? `<button class="link" data-input="arxiv">${icon('link', 15)}arXiv</button>` : ''}<span class="grow"></span><button data-input="sample" class="link">${tr('Try sample PDF', '示例 PDF')}</button></div>
 </div>`;
 function snippet(e: Evidence) {
   return `<span class="snippet"><span><b>${esc(e.label)}</b><small>${esc(describeArt(visualOptions(e.text)[0], lang))}</small></span><span>${esc(e.text)}</span></span>`;

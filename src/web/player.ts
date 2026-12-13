@@ -13,6 +13,7 @@ type Handlers = {
 };
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 export class Player {
+  frames?: import('../core/figures.ts').Frames;
   story: Story;
   host: HTMLElement;
   time = 0;
@@ -314,7 +315,7 @@ export class Player {
       this.hooks.scene?.(index);
       this.ctx.canvas.setAttribute('aria-label', scene.title + ' · ' + scene.narration);
     }
-    paintFrame(this.ctx, this.safe, this.time, { interactive: this.interaction });
+    paintFrame(this.ctx, this.safe, this.time, { interactive: this.interaction, frames: this.frames });
     const percent = (100 * this.time) / this.total;
     this.range.value = String(Math.round(10 * percent));
     this.range.style.setProperty('--seek', percent + '%');

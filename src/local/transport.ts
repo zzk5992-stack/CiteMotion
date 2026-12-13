@@ -21,7 +21,7 @@ export function checkedBase(raw: string) {
     url.username ||
     url.password ||
     url.pathname.includes('//') ||
-    /\/(?:chat\/completions|responses|messages)\/?$/i.test(url.pathname) ||
+    /\/(?:chat\/completions|responses|messages|audio\/speech)\/?$/i.test(url.pathname) ||
     raw.includes('..') ||
     url.href.replace(/\/+$/, '') !== raw.replace(/\/+$/, '')
   ) {
@@ -68,7 +68,7 @@ export type Call = {
   limit?: number;
   signal?: AbortSignal;
 };
-export type Transport = (call: Call) => Promise<{ status: number; body: Buffer }>;
+export type Transport = (call: Call) => Promise<{ status: number; body: Buffer; mime?: string }>;
 /** Validate the actual DNS answer and pin it to this connection. No redirects or retries. */
 export const transport: Transport = async ({
   url,
@@ -124,7 +124,9 @@ export const transport: Transport = async ({
           }
           parts.push(chunk);
         });
-        res.on('end', () => resolve({ status, body: Buffer.concat(parts) }));
+        res.on('end', () =>
+          resolve({ status, body: Buffer.concat(parts), mime: res.headers['content-type'] }),
+        );
         res.on('error', () => reject(new PublicError('Incomplete response. / 返回中断。')));
       },
     );
